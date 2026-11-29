@@ -730,6 +730,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
                 <div className="space-y-1 bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs hover:border-slate-300 transition">
                   <label className="block text-xs font-bold text-slate-700">Fecha de inicio</label>
                   <input
+                    aria-label="Fecha de inicio"
                     type="date"
                     min={todayIso}
                     value={startDate}
@@ -748,6 +749,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
                 <div className="space-y-1 bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs hover:border-slate-300 transition">
                   <label className="block text-xs font-bold text-slate-700">Fecha de término</label>
                   <input
+                    aria-label="Fecha de término"
                     type="date"
                     value={endDate}
                     min={startDate >= todayIso ? startDate : todayIso}
@@ -784,6 +786,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
                 <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-700">Mes de inicio</label>
                   <select
+                    aria-label="Mes de inicio"
                     value={selectedMonth}
                     onChange={(e) => onMonthChange(e.target.value)}
                     className="w-full px-2.5 py-2 text-xs font-bold border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
@@ -802,6 +805,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
                 <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-700">Duración</label>
                   <select
+                    aria-label="Duración"
                     value={monthCount}
                     onChange={(e) => setMonthCount(Number(e.target.value))}
                     className="w-full px-2.5 py-2 text-xs font-bold border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
@@ -840,6 +844,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
                     <select
+                      aria-label="¿Cuántas horas quieres arrendar?"
                       value={totalHours}
                       onChange={(e) => {
                         setDuration(Number(e.target.value));
@@ -848,7 +853,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
                     >
                       {hourOptions.map((h) => (
                         <option key={h} value={h} disabled={!fitsFromStart(h)}>
-                          {h} {h === 1 ? 'hora' : 'horas'} de arriendo • {formatClp(priceHour * h)}
+                          {h} {h === 1 ? 'hora' : 'horas'} · {formatClp(priceHour * h)}
                         </option>
                       ))}
                     </select>
@@ -927,6 +932,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
                   <span className="text-xs font-bold text-slate-900">{formatIsoToDateDisplay(startDate)}</span>
                 </div>
                 <input
+                  aria-label="Fecha de reserva"
                   type="date"
                   min={todayIso}
                   value={startDate}
@@ -945,6 +951,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
                 <div className="space-y-1 bg-white p-3 rounded-2xl border border-slate-200">
                   <label className="block text-xs font-bold text-slate-700">Hora inicio</label>
                   <select
+                    aria-label="Hora inicio"
                     value={hourStart}
                     onChange={(e) => {
                       const newStart = Number(e.target.value);

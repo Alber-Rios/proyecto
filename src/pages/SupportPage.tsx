@@ -76,9 +76,9 @@ export const SupportPage: React.FC<SupportPageProps> = ({ onNavigate, onOpenAuth
             <span className="text-xs font-bold text-rose-800 bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
               Centro de ayuda y soporte
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
               Inicia sesión para reportar un problema o abrir una disputa
-            </h2>
+            </h1>
             <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
               En el Centro de Ayuda y Soporte puedes comentar cualquier problema con un lugar reservado para que quede registrado como disputa formal ante el Administrador.
             </p>

@@ -39,22 +39,22 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
         className="grid grid-cols-1 lg:grid-cols-12 bg-white rounded-[2rem] border border-stone-200/80 shadow-[0_40px_90px_-40px_rgba(12,10,9,0.45)] overflow-hidden"
       >
         {/* Panel de marca */}
-        <div className="grain lg:col-span-5 bg-stone-950 text-white p-7 sm:p-9 lg:p-10 flex flex-col justify-between relative overflow-hidden min-h-[17rem] lg:min-h-[38rem]">
+        <div className="grain lg:col-span-5 bg-stone-950 text-white p-6 sm:p-9 lg:p-10 flex flex-col justify-between relative overflow-hidden sm:min-h-[17rem] lg:min-h-[38rem]">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div className="aurora-a absolute -top-1/3 -right-1/2 h-[28rem] w-[28rem] rounded-full bg-rose-600/35 blur-[100px]" />
             <div className="aurora-b absolute -bottom-1/3 -left-1/3 h-[24rem] w-[24rem] rounded-full bg-amber-500/20 blur-[110px]" />
           </div>
 
-          <div className="relative z-10 space-y-8">
+          <div className="relative z-10 space-y-4 sm:space-y-8">
             <motion.div {...enter(0.1)} className="flex">
               <BrandLogo tone="light" animated className="text-3xl" />
             </motion.div>
 
             <div className="space-y-3">
-              <motion.h2 {...enter(0.2)} className="font-display text-3xl sm:text-4xl leading-[1.08] tracking-tight">
+              <motion.h2 {...enter(0.2)} className="font-display text-2xl sm:text-4xl leading-[1.08] tracking-tight">
                 {title}
               </motion.h2>
-              <motion.p {...enter(0.3)} className="text-sm text-stone-300 leading-relaxed max-w-sm">
+              <motion.p {...enter(0.3)} className="hidden sm:block text-sm text-stone-300 leading-relaxed max-w-sm">
                 {description}
               </motion.p>
             </div>

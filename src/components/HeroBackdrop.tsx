@@ -86,7 +86,7 @@ export const HeroBackdrop: React.FC = () => {
             </motion.p>
           </AnimatePresence>
         </div>
-        <div className="flex gap-1.5 pb-1.5">
+        <div className="flex">
           {SLIDES.map((s, i) => (
             <button
               key={s.src}
@@ -94,8 +94,10 @@ export const HeroBackdrop: React.FC = () => {
               aria-label={`Ver foto: ${s.label}`}
               aria-current={i === index}
               onClick={() => setIndex(i)}
-              className="relative h-[3px] w-7 cursor-pointer overflow-hidden rounded-full bg-white/25 hover:bg-white/40"
+              className="group flex h-8 items-center px-[3px] cursor-pointer"
             >
+              {/* La barra es fina, pero el área para tocarla mide 34 × 32 px. */}
+              <span className="relative block h-[3px] w-7 overflow-hidden rounded-full bg-white/25 group-hover:bg-white/40">
               {i === index && (
                 <motion.span
                   key={`${index}-bar`}
@@ -105,6 +107,7 @@ export const HeroBackdrop: React.FC = () => {
                   transition={{ duration: reduce ? 0 : SLIDE_MS / 1000, ease: 'linear' }}
                 />
               )}
+              </span>
             </button>
           ))}
         </div>

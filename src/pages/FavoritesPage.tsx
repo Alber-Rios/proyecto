@@ -172,6 +172,7 @@ export const FavoritesPage: React.FC<FavoritesPageProps> = ({
               <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
               <span className="text-xs text-slate-500 font-medium">Ordenar por:</span>
               <select
+                aria-label="Ordenar favoritos"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
                 className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-rose-500 cursor-pointer"

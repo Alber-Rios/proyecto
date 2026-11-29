@@ -117,12 +117,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
             {/* Formulario Estándar */}
             <form onSubmit={handleSubmit} className="space-y-4 pt-1">
               <div>
-                <label className="block text-sm font-medium text-stone-700 mb-1.5">
+                <label htmlFor="login-email" className="block text-sm font-medium text-stone-700 mb-1.5">
                   Correo electrónico
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
+                    id="login-email"
                     type="email"
                     name="email"
                     required
@@ -138,7 +139,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
 
               <div>
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="block text-sm font-medium text-stone-700">
+                  <label htmlFor="login-password" className="block text-sm font-medium text-stone-700">
                     Contraseña
                   </label>
                   <button
@@ -152,6 +153,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
+                    id="login-password"
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     required
@@ -159,7 +161,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                     maxLength={72}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="Tu contraseña"
                     className="w-full pl-10 pr-10 py-3 bg-white border border-stone-300 rounded-xl text-base sm:text-sm text-stone-900 placeholder:text-stone-400 transition duration-200 hover:border-stone-400 focus:border-rose-500 focus:outline-hidden focus:ring-4 focus:ring-rose-500/15 font-medium"
                   />
                   <button

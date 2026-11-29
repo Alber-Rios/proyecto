@@ -364,10 +364,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <form onSubmit={handleSaveProfile} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="pf-1" className="block text-xs font-bold text-slate-700 mb-1">
                   Nombres
                 </label>
-                <input
+                <input id="pf-1"
                   type="text"
                   value={firstNames}
                   onChange={(e) => setFirstNames(capitalizeInitial(e.target.value))}
@@ -377,15 +377,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Apellidos</label>
-                <input type="text" value={surnames} onChange={(e) => setSurnames(capitalizeInitial(e.target.value))} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-rose-500 font-medium" required />
+                <label htmlFor="pf-2" className="block text-xs font-bold text-slate-700 mb-1">Apellidos</label>
+                <input id="pf-2" type="text" value={surnames} onChange={(e) => setSurnames(capitalizeInitial(e.target.value))} className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-rose-500 font-medium" required />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="pf-3" className="block text-xs font-bold text-slate-700 mb-1">
                   RUT Chileno (con guión)
                 </label>
-                <SensitiveInput
+                <SensitiveInput id="pf-3"
                   kind="rut"
                   type="text"
                   value={rut}
@@ -398,10 +398,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="pf-4" className="block text-xs font-bold text-slate-700 mb-1">
                   Correo electrónico
                 </label>
-                <SensitiveInput
+                <SensitiveInput id="pf-4"
                   kind="email"
                   type="email"
                   value={email}
@@ -412,10 +412,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="pf-5" className="block text-xs font-bold text-slate-700 mb-1">
                   Teléfono móvil (+56 9 ...)
                 </label>
-                <SensitiveInput
+                <SensitiveInput id="pf-5"
                   kind="phone"
                   type="tel"
                   value={phone}
@@ -425,10 +425,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="pf-6" className="block text-xs font-bold text-slate-700 mb-1">
                   Género
                 </label>
-                <select
+                <select id="pf-6"
                   value={gender}
                   onChange={(e) => setGender(e.target.value as UserGender)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-rose-500 font-medium"
@@ -442,10 +442,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="pf-7" className="block text-xs font-bold text-slate-700 mb-1">
                   Fecha de nacimiento
                 </label>
-                <input
+                <input id="pf-7"
                   type="date"
                   value={birthDate}
                   max={getAdultBirthDateLimit()}
@@ -456,10 +456,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="pf-8" className="block text-xs font-bold text-slate-700 mb-1">
                   Comuna de residencia
                 </label>
-                <input
+                <input id="pf-8"
                   type="text"
                   value={commune}
                   onChange={(e) => setCommune(e.target.value)}

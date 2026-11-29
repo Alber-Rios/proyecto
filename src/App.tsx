@@ -6,7 +6,7 @@ import { AppProvider, useApp } from './context/AppContext.tsx';
 import { Header } from './components/Header.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { Space } from './types.ts';
-import { Routes, Route, Link, useNavigate, useLocation, useNavigationType } from 'react-router-dom';
+import { Routes, Route, Link, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { authReturnPath, isAuthPath } from './utils/authRedirect.ts';
 import { AnimatePresence, MotionConfig } from 'motion/react';
 import { PageTransition, ScrollProgress } from './components/motion/Motion.tsx';
@@ -93,6 +93,39 @@ function AppContent() {
     const t = window.setTimeout(() => void logout(), 2500);
     return () => window.clearTimeout(t);
   }, [logoutPending]);
+
+  // Título de la pestaña según la página: con varias pestañas abiertas se distinguen, y
+  // el historial y los lectores de pantalla dicen dónde se está.
+  useEffect(() => {
+    const path = location.pathname;
+    const spaceId = path.startsWith('/space/') ? decodeURIComponent(path.slice(7)) : null;
+    const spaceTitle = spaceId ? spaces.find((x) => x.id === spaceId)?.title : null;
+    const TITLES: Record<string, string> = {
+      '/login': 'Iniciar sesión',
+      '/register': 'Crear cuenta',
+      '/forgot-password': 'Recuperar contraseña',
+      '/verificar-correo': 'Verificar correo',
+      '/restablecer-contrasena': 'Nueva contraseña',
+      '/favorites': 'Favoritos',
+      '/my-bookings': 'Mis reservas',
+      '/owner': 'Mis espacios',
+      '/admin': 'Administración',
+      '/onboarding': 'Verificar identidad',
+      '/profile': 'Mi perfil',
+      '/support': 'Ayuda y soporte',
+      '/billetera': 'Billetera',
+      '/aviso-legal': 'Aviso legal',
+      '/mapa-del-sitio': 'Mapa del sitio',
+      '/terminos': 'Términos y condiciones',
+      '/privacidad': 'Política de privacidad',
+      '/cookies': 'Política de cookies',
+    };
+    const known = path === '/' || path.startsWith('/space/') || path in TITLES;
+    const page = path === '/' ? null : spaceTitle || (path.startsWith('/space/') ? 'Espacio' : TITLES[path] || (known ? null : 'Página no encontrada'));
+    // /admin para quien no es admin es «Página no encontrada»: el título tampoco lo delata.
+    const shown = path === '/admin' && currentUser?.role !== 'admin' ? 'Página no encontrada' : page;
+    document.title = shown ? `${shown} · Spotly` : 'Spotly · Arriendo de espacios en Chile';
+  }, [location.pathname, spaces, currentUser?.role]);
 
   const handleNavigate = (view: string, options?: { replace?: boolean }) => {
     if (view === 'login' || view === 'register') {
@@ -217,13 +250,8 @@ function AppContent() {
             />
           } />
           
-          <Route path="/space" element={
-            <SpaceDetailPage
-              space={selectedSpace || spaces[0]}
-              onNavigate={handleNavigate}
-              onOpenAuth={handleOpenAuth}
-            />
-          } />
+          {/* /space sin id no es una página: se va al catálogo (antes mostraba un espacio cualquiera). */}
+          <Route path="/space" element={<Navigate to="/" replace />} />
 
           <Route path="/login" element={<LoginPage onNavigate={handleNavigate} />} />
           <Route path="/register" element={<RegisterPage onNavigate={handleNavigate} />} />
@@ -360,7 +388,7 @@ function AppContent() {
                   ['/mapa-del-sitio', 'Mapa del sitio'],
                 ].map(([href, label]) => (
                   <li key={href}>
-                    <Link to={href} onClick={() => window.scrollTo({ top: 0 })} className="inline-block py-1.5 text-slate-500 hover:text-white transition">
+                    <Link to={href} onClick={() => window.scrollTo({ top: 0 })} className="inline-block py-1.5 text-slate-300 hover:text-white transition">
                       {label}
                     </Link>
                   </li>
@@ -369,7 +397,7 @@ function AppContent() {
             </div>
           </div>
 
-          <div className="pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
+          <div className="pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-400">
             <span>© {new Date().getFullYear()} Spotly.</span>
             <span>La disponibilidad y las condiciones dependen de cada publicación.</span>
           </div>

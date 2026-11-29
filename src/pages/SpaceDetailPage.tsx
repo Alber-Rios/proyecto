@@ -402,17 +402,21 @@ export const SpaceDetailPage: React.FC<SpaceDetailPageProps> = ({
 
               {/* Indicadores del carrusel con barra de progreso del avance automático */}
               {imagesList.length > 1 && (
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5">
+                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 flex items-center">
                   {imagesList.map((_, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => setActiveImageIndex(idx)}
                       aria-label={`Ir a la foto ${idx + 1}`}
-                      className={`relative h-1.5 rounded-full overflow-hidden bg-white/40 transition-all duration-500 cursor-pointer ${
-                        idx === activeImageIndex ? 'w-8' : 'w-1.5 hover:bg-white/70'
-                      }`}
+                      className="group flex h-8 min-w-6 items-center justify-center px-[3px] cursor-pointer"
                     >
+                      {/* El punto es chico, pero el área para tocarlo mide al menos 24 × 32 px. */}
+                      <span
+                        className={`relative block h-1.5 rounded-full overflow-hidden bg-white/40 transition-all duration-500 ${
+                          idx === activeImageIndex ? 'w-8' : 'w-1.5 group-hover:bg-white/70'
+                        }`}
+                      >
                       {idx === activeImageIndex && (
                         <motion.span
                           key={`${activeImageIndex}-${galleryRunning}`}
@@ -422,6 +426,7 @@ export const SpaceDetailPage: React.FC<SpaceDetailPageProps> = ({
                           transition={{ duration: galleryRunning ? 3 : 0, ease: 'linear' }}
                         />
                       )}
+                      </span>
                     </button>
                   ))}
                 </div>

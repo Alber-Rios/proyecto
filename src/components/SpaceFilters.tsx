@@ -88,6 +88,7 @@ export const SpaceFilters: React.FC<SpaceFiltersProps> = ({
           <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             id="search-space-input"
+            aria-label="Buscar espacios"
             type="text"
             placeholder="Buscar por nombre, dirección o amenidad (ej. Fibra, Terraza)..."
             value={searchTerm}
