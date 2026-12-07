@@ -8,12 +8,12 @@ describe('describeAudit', () => {
       /Reserva confirmada → cancelada · reembolso/
     );
     expect(describeAudit('PAYOUT_PAID', { amountClp: 36000, transferReference: 'TRF-1' })).toMatch(/ref\. TRF-1$/);
-    expect(describeAudit('RESERVATION_CREATED', { totalClp: 42000, ownerCommissionRate: 0.1 })).toMatch(/comisión anfitrión 10 %$/);
+    expect(describeAudit('RESERVATION_CREATED', { totalClp: 42000, ownerCommissionRate: 0.1 })).toMatch(/comisión propietario 10 %$/);
   });
 
   it('describe accesos y administración', () => {
     expect(describeAudit('LOGIN_FAILED', { email: 'a@b.cl' })).toBe('Inicio de sesión fallido con a@b.cl');
-    expect(describeAudit('ROLE_CHANGED', { from: 'tenant', to: 'owner' })).toBe('Rol arrendatario → anfitrión');
+    expect(describeAudit('ROLE_CHANGED', { from: 'tenant', to: 'owner' })).toBe('Rol arrendatario → propietario');
     expect(describeAudit('AUDIT_CHAIN_BROKEN', { brokenSeq: 23 })).toBe('Integridad rota en el registro n.º 23');
   });
 

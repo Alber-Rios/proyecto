@@ -61,7 +61,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ todayIso, users, s
       m.count++;
       if (r.status === 'cancelled' || r.status === 'rejected') m.cancelled++;
       if (isEarning(r)) m.gmv += r.totalClp;
-      // Ganancia real de Spotly: cargo 5 % + comisión del anfitrión − descuento,
+      // Ganancia real de Spotly: cargo 5 % + comisión del propietario − descuento,
       // o lo retenido en cancelaciones (misma regla que el reporte financiero).
       const l = reservationLedger(r);
       if (!l.pending) m.fee += l.platformRevenueClp;
@@ -197,7 +197,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({ todayIso, users, s
           <ActionQueue
             items={[
               { key: 'kyc', label: 'Verificaciones KYC', count: kycPending, hint: 'Identidades por revisar', icon: <ShieldCheck className="w-4 h-4" />, onClick: () => onGoTab('kyc'), urgent: true },
-              { key: 'disputes', label: 'Disputas abiertas', count: openDisputes, hint: 'Pendientes o en investigación', icon: <AlertTriangle className="w-4 h-4" />, onClick: () => onGoTab('disputes'), urgent: true },
+              { key: 'disputes', label: 'Reclamos abiertos', count: openDisputes, hint: 'Pendientes o en revisión', icon: <AlertTriangle className="w-4 h-4" />, onClick: () => onGoTab('disputes'), urgent: true },
               { key: 'moderation', label: 'Espacios en moderación', count: moderation, hint: 'Publicaciones por aprobar', icon: <Building2 className="w-4 h-4" />, onClick: () => onGoTab('spaces') },
               { key: 'unpaid', label: 'Reservas sin pago aprobado', count: unpaid, hint: 'Pago pendiente o rechazado', icon: <CreditCard className="w-4 h-4" />, onClick: () => onGoTab('payments') },
             ]}

@@ -58,7 +58,7 @@ export const Sensitive: React.FC<{
             e.stopPropagation();
             setShown((s) => !s);
           }}
-          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 transition hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-rose-500 cursor-pointer print:hidden"
+          className="-my-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-400 transition hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-rose-500 cursor-pointer print:hidden"
           aria-label={shown ? `Ocultar ${LABEL[kind]}` : `Mostrar ${LABEL[kind]}`}
           aria-pressed={shown}
           title={shown ? 'Ocultar' : 'Mostrar 15 segundos'}

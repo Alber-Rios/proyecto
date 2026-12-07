@@ -145,7 +145,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                   <button
                     type="button"
                     onClick={() => onNavigate('forgot-password')}
-                    className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+                    className="-my-2 inline-flex min-h-[32px] items-center text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
                   >
                     ¿Olvidaste tu contraseña?
                   </button>
@@ -177,7 +177,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               </div>
 
               <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 cursor-pointer select-none text-slate-600">
+                <label className="flex min-h-[32px] items-center gap-2 cursor-pointer select-none text-slate-600">
                   <input
                     type="checkbox"
                     checked={rememberMe}
@@ -203,7 +203,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => onNavigate('register')}
-                className="font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+                className="-my-2 inline-flex min-h-[32px] items-center font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
               >
                 Crear cuenta gratis
               </button>

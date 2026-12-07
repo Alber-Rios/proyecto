@@ -63,7 +63,7 @@ export const ReportDialog: React.FC<ReportDialogProps> = ({
           setOpen(true);
           setSent(false);
         }}
-        className="text-xs font-bold text-slate-500 hover:text-rose-600 flex items-center gap-1 cursor-pointer"
+        className="min-h-[32px] text-xs font-bold text-slate-500 hover:text-rose-600 flex items-center gap-1 cursor-pointer"
       >
         <Flag className="w-3.5 h-3.5" /> {buttonLabel}
       </button>

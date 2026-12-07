@@ -463,6 +463,8 @@ CREATE TABLE public.disputes (
   space_title TEXT NOT NULL,
   tenant_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   owner_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  -- Quién abrió el reclamo: el arrendatario o el propietario de la reserva.
+  opened_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   tenant_name TEXT NOT NULL,
   tenant_rut TEXT NOT NULL,
   owner_name TEXT NOT NULL,
@@ -723,10 +725,17 @@ CREATE TABLE public.user_consents (
 COMMENT ON TABLE public.user_consents IS 'Historial inmutable de aceptación de términos y privacidad';
 
 -- ---------- support_tickets: mesa de ayuda ----------
+-- Cualquier persona puede escribir (con o sin cuenta) mediante submit_support_ticket().
+-- Sin cuenta, user_id queda NULL y se responde al correo de contacto.
 CREATE TABLE public.support_tickets (
   id TEXT PRIMARY KEY DEFAULT public.generate_id('tkt'),
-  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   reservation_id TEXT REFERENCES public.reservations(id) ON DELETE SET NULL,
+  topic TEXT NOT NULL DEFAULT 'general'
+    CHECK (topic IN ('general', 'account', 'payments', 'technical', 'privacy_access', 'privacy_delete', 'other')),
+  contact_name TEXT NOT NULL CHECK (length(trim(contact_name)) BETWEEN 2 AND 120),
+  contact_email TEXT NOT NULL CHECK (length(contact_email) <= 254 AND contact_email ~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),
+  client_ip TEXT CHECK (client_ip IS NULL OR length(client_ip) <= 64),
   subject TEXT NOT NULL CHECK (length(trim(subject)) BETWEEN 3 AND 200),
   message TEXT NOT NULL CHECK (length(message) BETWEEN 10 AND 4000),
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'resolved', 'closed')),
@@ -2190,6 +2199,13 @@ BEGIN
     NEW.owner_id := v_res.owner_id;
     NEW.owner_name := v_res.owner_name;
     NEW.owner_rut := COALESCE(v_res.owner_rut, '');
+    NEW.opened_by := auth.uid();
+    -- Avisa a la otra parte de la reserva.
+    PERFORM public.notify_user(
+      CASE WHEN auth.uid() = v_res.owner_id THEN v_res.tenant_id ELSE v_res.owner_id END,
+      'Se abrió un reclamo',
+      format('Hay un reclamo abierto sobre la reserva en "%s". Spotly lo revisará con ambas partes.', v_res.space_title),
+      'warning', '/support');
     NEW.amount_clp := v_res.total_clp;
     NEW.subtotal_clp := v_res.subtotal_clp;
     NEW.security_deposit_clp := v_res.security_deposit_clp;
@@ -2315,7 +2331,7 @@ AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NOT public.is_trusted_context() THEN
-      NEW.user_id := auth.uid();
+      RAISE EXCEPTION 'Usa el formulario de contacto para enviar tu solicitud';
     END IF;
     NEW.status := 'open';
     NEW.admin_reply := NULL;
@@ -2334,10 +2350,83 @@ BEGIN
   ELSIF NEW.admin_reply IS DISTINCT FROM OLD.admin_reply THEN
     NEW.replied_by := auth.uid();
     NEW.replied_at := now();
-    PERFORM public.notify_user(NEW.user_id, 'Respuesta de soporte',
-      format('Respondimos tu solicitud "%s".', NEW.subject), 'info', '/support');
+    IF NEW.user_id IS NOT NULL THEN
+      PERFORM public.notify_user(NEW.user_id, 'Respuesta de soporte',
+        format('Respondimos tu solicitud "%s".', NEW.subject), 'info', '/support');
+    END IF;
   END IF;
   RETURN NEW;
+END;
+$$;
+
+-- ---------- Formulario de contacto (con o sin cuenta) ----------
+-- Valida, limita el envío (5 por hora por correo, cuenta o IP) y avisa a los admins.
+CREATE FUNCTION public.submit_support_ticket(
+  p_topic TEXT,
+  p_subject TEXT,
+  p_message TEXT,
+  p_name TEXT DEFAULT NULL,
+  p_email TEXT DEFAULT NULL,
+  p_reservation_id TEXT DEFAULT NULL
+)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_name TEXT := NULLIF(trim(COALESCE(p_name, '')), '');
+  v_email TEXT := lower(NULLIF(trim(COALESCE(p_email, '')), ''));
+  v_ip TEXT;
+  v_id TEXT;
+  v_prev TEXT;
+  v_admin UUID;
+BEGIN
+  IF v_uid IS NOT NULL THEN
+    SELECT COALESCE(v_name, full_name), COALESCE(v_email, lower(email)) INTO v_name, v_email
+    FROM public.profiles WHERE id = v_uid;
+  END IF;
+  IF v_name IS NULL OR length(v_name) < 2 THEN
+    RAISE EXCEPTION 'Escribe tu nombre';
+  END IF;
+  IF v_email IS NULL OR v_email !~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' THEN
+    RAISE EXCEPTION 'Escribe un correo válido para poder responderte';
+  END IF;
+  IF length(trim(COALESCE(p_message, ''))) < 10 THEN
+    RAISE EXCEPTION 'Cuéntanos un poco más (mínimo 10 caracteres)';
+  END IF;
+  IF p_reservation_id IS NOT NULL AND (v_uid IS NULL OR NOT EXISTS (
+       SELECT 1 FROM public.reservations r WHERE r.id = p_reservation_id AND v_uid IN (r.tenant_id, r.owner_id))) THEN
+    p_reservation_id := NULL;
+  END IF;
+
+  v_ip := NULLIF(left(COALESCE(public.request_ip(), ''), 64), '');
+  IF length(trim(COALESCE(p_subject, ''))) < 3 THEN
+    p_subject := 'Consulta';
+  END IF;
+
+  IF (SELECT count(*) FROM public.support_tickets t
+      WHERE t.created_at > now() - interval '1 hour'
+        AND (t.contact_email = v_email OR (v_uid IS NOT NULL AND t.user_id = v_uid)
+             OR (v_ip IS NOT NULL AND t.client_ip = v_ip))) >= 5 THEN
+    RAISE EXCEPTION 'Recibimos varias solicitudes tuyas en la última hora. Espera un poco antes de enviar otra.';
+  END IF;
+
+  v_prev := public.begin_trusted();
+  INSERT INTO public.support_tickets (user_id, reservation_id, topic, contact_name, contact_email, client_ip, subject, message)
+  VALUES (v_uid, p_reservation_id, COALESCE(p_topic, 'general'), left(v_name, 120), v_email, v_ip,
+          left(trim(COALESCE(NULLIF(trim(p_subject), ''), 'Consulta')), 200), left(trim(p_message), 4000))
+  RETURNING id INTO v_id;
+  FOR v_admin IN SELECT id FROM public.profiles WHERE role = 'admin' LOOP
+    PERFORM public.notify_user(v_admin, 'Nueva solicitud de soporte',
+      format('%s escribió: "%s".', left(v_name, 60), left(trim(COALESCE(NULLIF(trim(p_subject), ''), 'Consulta')), 80)), 'info', '/admin');
+  END LOOP;
+  PERFORM public.end_trusted(v_prev);
+
+  PERFORM public.write_audit('SUPPORT_TICKET_CREATED', 'info', COALESCE(v_uid::text, 'anon'),
+    jsonb_build_object('ticketId', v_id, 'topic', p_topic));
+  RETURN v_id;
 END;
 $$;
 
@@ -2500,6 +2589,7 @@ BEGIN
   PERFORM public.purge_unconfirmed_accounts();
   DELETE FROM public.space_views WHERE created_at < now() - interval '400 days';
   DELETE FROM public.notifications WHERE read AND created_at < now() - interval '180 days';
+  DELETE FROM public.support_tickets WHERE status IN ('resolved', 'closed') AND updated_at < now() - interval '2 years';
 END;
 $$;
 
@@ -4942,9 +5032,6 @@ CREATE POLICY "Registrar consentimiento propio"
 CREATE POLICY "Tickets propios o admin"
   ON public.support_tickets FOR SELECT TO authenticated
   USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_admin()));
-CREATE POLICY "Crear ticket propio"
-  ON public.support_tickets FOR INSERT TO authenticated
-  WITH CHECK (user_id = (SELECT auth.uid()));
 CREATE POLICY "Actualizar ticket propio o admin"
   ON public.support_tickets FOR UPDATE TO authenticated
   USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_admin()))
@@ -5112,7 +5199,6 @@ GRANT SELECT ON public.payment_refunds TO authenticated;
 GRANT SELECT ON public.user_consents TO authenticated;
 GRANT INSERT (user_id, document, version, accepted) ON public.user_consents TO authenticated;
 GRANT SELECT ON public.support_tickets TO authenticated;
-GRANT INSERT (user_id, reservation_id, subject, message) ON public.support_tickets TO authenticated;
 GRANT UPDATE (status, admin_reply) ON public.support_tickets TO authenticated;
 -- login_attempts: sin permisos para clientes.
 
@@ -5182,6 +5268,7 @@ GRANT EXECUTE ON FUNCTION public.admin_tax_roster(DATE, DATE) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_set_tax_status(UUID, BOOLEAN, BOOLEAN) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_review_space(TEXT, BOOLEAN, TEXT, BOOLEAN) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_moderate_space(TEXT, TEXT, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_support_ticket(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;  -- formulario de contacto
 GRANT EXECUTE ON FUNCTION public.tax_certificate_valid_until(UUID) TO authenticated;
 
 -- ==============================================================================

@@ -38,7 +38,7 @@ export const BookingResultModal: React.FC<BookingResultModalProps> = ({
   onRetry,
 }) => {
   const success = outcome === 'exito';
-  // Pagada pero el anfitrión debe aceptarla: queda en lista de espera.
+  // Pagada pero el propietario debe aceptarla: queda en lista de espera.
   const waitlisted = success && reservation?.status === 'pending';
 
   const content = (() => {
@@ -55,7 +55,7 @@ export const BookingResultModal: React.FC<BookingResultModalProps> = ({
         tone: 'amber' as const,
         icon: <Clock className="w-8 h-8" />,
         title: 'Pago recibido: estás en lista de espera',
-        text: 'El anfitrión debe aceptar tu solicitud. Te avisaremos apenas responda. Si la rechaza, se te devuelve el monto pagado.',
+        text: 'El propietario debe aceptar tu solicitud. Te avisaremos apenas responda. Si la rechaza, se te devuelve el monto pagado.',
       };
     }
     if (success) {

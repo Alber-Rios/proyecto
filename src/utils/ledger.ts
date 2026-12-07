@@ -1,13 +1,13 @@
 // Cuánto gana cada parte en una reserva. Debe calzar con public.platform_ledger()
 // en supabase/reset-and-setup.sql (la base es la fuente oficial para el panel de
-// administración; esta función se usa en el panel del anfitrión y en resúmenes).
+// administración; esta función se usa en el panel del propietario y en resúmenes).
 //
 //   Vigente o finalizada (pending, confirmed, completed):
-//     Spotly   = cargo al arrendatario (5 %) + comisión del anfitrión − descuento
-//     Anfitrión = arriendo − comisión del anfitrión   (solo confirmada o finalizada)
+//     Spotly   = cargo al arrendatario (5 %) + comisión del propietario − descuento
+//     Propietario = arriendo − comisión del propietario   (solo confirmada o finalizada)
 //   Cancelada o rechazada:
 //     Spotly   = lo que no se devolvió (p. ej. el cargo si canceló con < 24 h)
-//     Anfitrión = 0
+//     Propietario = 0
 import type { Reservation } from '../types.ts';
 
 const PAID = new Set(['paid', 'partially_refunded', 'refunded', 'refund_pending']);
@@ -23,7 +23,7 @@ export interface ReservationLedger {
   cancellationFeeClp: number;
   platformRevenueClp: number;
   ownerNetClp: number;
-  /** Arriendo bruto del anfitrión (antes de su comisión), solo si se concretó. */
+  /** Arriendo bruto del propietario (antes de su comisión), solo si se concretó. */
   ownerGrossClp: number;
   /** Ingreso de Spotly aún no ganado (solicitud pagada por aprobar). */
   pending: boolean;
@@ -70,7 +70,7 @@ export function reservationLedger(r: Reservation): ReservationLedger {
   return { ...zero, collectedClp: total, cancellationFeeClp: kept, platformRevenueClp: kept };
 }
 
-/** Texto de la comisión del anfitrión: "10 %", "0 % · lanzamiento". */
+/** Texto de la comisión del propietario: "10 %", "0 % · lanzamiento". */
 export function commissionLabel(r: Pick<Reservation, 'ownerCommissionRate' | 'ownerCommissionReason'>): string {
   const pct = `${Math.round((Number(r.ownerCommissionRate) || 0) * 1000) / 10} %`.replace('.', ',');
   if (r.ownerCommissionReason === 'lanzamiento') return `${pct} · lanzamiento`;

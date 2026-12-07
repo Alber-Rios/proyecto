@@ -16,12 +16,12 @@ const SPACE_STATUS: Record<string, string> = {
   paused: 'pausado',
   deleted: 'eliminado',
 };
-const ROLE: Record<string, string> = { tenant: 'arrendatario', owner: 'anfitrión', admin: 'administrador' };
+const ROLE: Record<string, string> = { tenant: 'arrendatario', owner: 'propietario', admin: 'administrador' };
 const DISPUTE: Record<string, string> = {
   pending: 'pendiente',
   investigating: 'en revisión',
   resolved_tenant: 'resuelto a favor del arrendatario',
-  resolved_owner: 'resuelto a favor del anfitrión',
+  resolved_owner: 'resuelto a favor del propietario',
   resolved: 'resuelto',
   rejected: 'rechazado',
 };
@@ -87,7 +87,7 @@ export function describeAudit(action: string, d: Details = {}): string {
       return `Se eliminó el espacio${d.title ? ` «${d.title}»` : ''}`;
     case 'RESERVATION_CREATED': {
       const rate = Number(d.ownerCommissionRate);
-      const commission = Number.isFinite(rate) && d.ownerCommissionRate !== undefined ? ` · comisión anfitrión ${Math.round(rate * 1000) / 10} %` : '';
+      const commission = Number.isFinite(rate) && d.ownerCommissionRate !== undefined ? ` · comisión propietario ${Math.round(rate * 1000) / 10} %` : '';
       return `Reserva creada por ${clp(d.totalClp)}${commission}`;
     }
     case 'RESERVATION_STATUS_CHANGED': {
@@ -109,7 +109,7 @@ export function describeAudit(action: string, d: Details = {}): string {
     case 'PAYMENT_PARTIALLY_REFUNDED':
       return `Reembolso parcial de ${clp(d.refundedClp)}`;
     case 'PAYOUT_CREATED':
-      return `Liquidación generada: ${clp(d.amountClp)} para el anfitrión (comisión ${clp(d.ownerCommissionClp)})`;
+      return `Liquidación generada: ${clp(d.amountClp)} para el propietario (comisión ${clp(d.ownerCommissionClp)})`;
     case 'PAYOUT_PAID':
       return `Liquidación transferida: ${clp(d.amountClp)}${d.transferReference ? ` · ref. ${d.transferReference}` : ''}`;
     case 'PAYOUT_ON_HOLD':
@@ -152,6 +152,8 @@ export function describeAudit(action: string, d: Details = {}): string {
       return `Devolución transferida: ${clp(d.amountClp)}${d.transferReference ? ` · ref. ${d.transferReference}` : ''}`;
     case 'DISPUTE_OPENED':
       return 'Se abrió un reclamo';
+    case 'SUPPORT_TICKET_CREATED':
+      return 'Llegó un mensaje de soporte';
     case 'DISPUTE_STATUS_CHANGED':
       return `Reclamo ${label(DISPUTE, d.from)} → ${label(DISPUTE, d.to)}`;
     case 'REPORT_CREATED':
@@ -184,7 +186,7 @@ const DETAIL_LABEL: Record<string, string> = {
   payoutId: 'Liquidación',
   disputeId: 'Reclamo',
   targetUserId: 'Usuario afectado',
-  ownerId: 'Anfitrión',
+  ownerId: 'Propietario',
   userId: 'Usuario',
   email: 'Correo',
   buyOrder: 'Orden de compra',
@@ -195,8 +197,8 @@ const DETAIL_LABEL: Record<string, string> = {
   totalClp: 'Total',
   subtotalClp: 'Arriendo',
   tenantFeeClp: 'Cargo arrendatario',
-  ownerCommissionRate: 'Comisión anfitrión (tasa)',
-  ownerCommissionClp: 'Comisión anfitrión',
+  ownerCommissionRate: 'Comisión propietario (tasa)',
+  ownerCommissionClp: 'Comisión propietario',
   ownerCommissionReason: 'Motivo de la tasa',
   discountClp: 'Descuento',
   refundAmountClp: 'Reembolso',

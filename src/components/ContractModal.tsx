@@ -158,7 +158,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({ contract, isOpen, 
               <div className="min-w-0 rounded-xl border border-slate-300 p-[1em]">
                 <p className="text-[0.8125em] font-semibold text-slate-700">Arrendador (propietario)</p>
                 <p className="mt-[0.5em] border-b border-slate-400 pb-[0.5em] text-[0.9375em] text-slate-800 italic">
-                  Concurre mediante el Acuerdo de Adhesión de Anfitriones aceptado en Spotly
+                  Concurre mediante el Acuerdo de Adhesión de Propietarios aceptado en Spotly
                 </p>
                 <p className="mt-[0.5em] font-bold text-slate-950">{contract.ownerName}</p>
                 <p className="text-[0.9375em] text-slate-800">RUT {contract.ownerRut ? <Sensitive kind="rut" value={contract.ownerRut} printFull /> : 'no informado'}</p>

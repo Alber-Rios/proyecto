@@ -238,10 +238,10 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({ onOpenOw
               Tu cuenta es de arrendatario
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Activa tu perfil de anfitrión para publicar
+              Activa tu perfil de propietario para publicar
             </h2>
             <p className="text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
-              Para publicar espacios y recibir pagos tienes que aceptar el Acuerdo de Anfitriones. Puedes seguir arrendando como siempre.
+              Para publicar espacios y recibir pagos tienes que aceptar el Acuerdo de Propietarios. Puedes seguir arrendando como siempre.
             </p>
           </div>
 
@@ -250,7 +250,7 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({ onOpenOw
               onClick={onOpenOwnerUpgrade}
               className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-rose-600 hover:from-rose-700 hover:to-amber-700 text-white font-bold text-xs shadow-md hover:shadow-lg transition flex items-center justify-center gap-2"
             >
-              Aceptar y activar perfil de anfitrión
+              Aceptar y activar perfil de propietario
             </button>
           </div>
         </div>
@@ -354,7 +354,7 @@ export const OwnerDashboardPage: React.FC<OwnerDashboardPageProps> = ({ onOpenOw
     });
 
     myReceivedBookings.forEach((b) => {
-      // Comisión del anfitrión (el 5 % del arrendatario no se le descuenta).
+      // Comisión del propietario (el 5 % del arrendatario no se le descuenta).
       const fee = b.ownerCommissionClp || 0;
       if (isActionableRequest(b, chileNow)) {
         if (bySpace[b.spaceId]) {

@@ -73,7 +73,7 @@ export function downloadContractHtml(contract: DigitalContract) {
         <div><strong>Inmueble / Espacio:</strong> ${contract.spaceTitle}</div>
         <div><strong>Ubicación:</strong> ${contract.spaceAddress}</div>
         <div><strong>Arrendatario:</strong> ${contract.tenantName} (RUT ${formatRut(contract.tenantRut)})</div>
-        <div><strong>Propietario / Anfitrión:</strong> ${contract.ownerName} (RUT ${formatRut(contract.ownerRut)})</div>
+        <div><strong>Propietario:</strong> ${contract.ownerName} (RUT ${formatRut(contract.ownerRut)})</div>
         <div><strong>Periodo de Vigencia:</strong> ${contract.startDate} al ${contract.endDate}</div>
         <div><strong>Monto Total / Garantía:</strong> ${formatClp(contract.totalClp)} (Garantía: ${formatClp(contract.guaranteeDepositClp)})</div>
       </div>
@@ -87,7 +87,7 @@ export function downloadContractHtml(contract: DigitalContract) {
           <div style="font-size: 10px; font-family: monospace; color: #64748b; margin-top: 4px;">IP: ${contract.signerIp || contract.tenantSignature.ip}</div>
         </div>
         <div class="sig-box">
-          <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 8px;">Firma Electrónica Propietario / Anfitrión</div>
+          <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 8px;">Firma Electrónica Propietario</div>
           <div style="font-size: 14px; font-weight: 700; color: #0f172a;">${contract.ownerName}</div>
           <div style="font-size: 12px; color: #475569; margin-top: 2px;">RUT: ${formatRut(contract.ownerRut)}</div>
           <div style="font-size: 11px; font-family: monospace; color: #059669; margin-top: 8px;">Suscripción Digital Validada por Spotly Chile</div>
@@ -108,7 +108,7 @@ export function downloadContractHtml(contract: DigitalContract) {
 export function downloadReservationDocument(reservation: Reservation) {
   const statusLabel =
     reservation.status === 'confirmed'
-      ? 'CONFIRMADA POR EL ANFITRIÓN'
+      ? 'CONFIRMADA POR EL PROPIETARIO'
       : reservation.status === 'pending'
       ? 'PENDIENTE DE CONFIRMACIÓN'
       : reservation.status === 'completed'
@@ -179,7 +179,7 @@ export function downloadReservationDocument(reservation: Reservation) {
           <span style="color: #64748b; font-size: 12px;">${reservation.tenantEmail}</span>
         </div>
         <div>
-          <strong>Propietario / Anfitrión:</strong><br/>
+          <strong>Propietario:</strong><br/>
           ${reservation.ownerName}<br/>
           <span style="color: #475569; font-family: monospace;">RUT: ${reservation.ownerRut ? formatRut(reservation.ownerRut) : 'no informado'}</span><br/>
           <span style="color: #64748b; font-size: 12px;">Contrato Asociado: ${reservation.digitalContractId || 'Generado digitalmente'}</span>

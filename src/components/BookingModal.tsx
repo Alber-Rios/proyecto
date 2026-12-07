@@ -392,7 +392,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (!space) return;
 
     if (!currentUser) {
-      setError('Debes iniciar sesión o registrarte para agendar una visita con el anfitrión.');
+      setError('Debes iniciar sesión o registrarte para agendar una visita con el propietario.');
       if (onOpenAuth) {
         onClose();
         onOpenAuth('login', 'Inicia sesión o regístrate para coordinar una visita al espacio.');
@@ -948,7 +948,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </span>
                     <h3 className="text-lg font-bold text-white">Visita agendada</h3>
                     <p className="text-xs text-slate-300 max-w-md mx-auto mt-1">
-                      El anfitrión <strong>{createdVisit.ownerName}</strong> ha sido notificado para recibirte en el recinto.
+                      El propietario <strong>{createdVisit.ownerName}</strong> ha sido notificado para recibirte en el recinto.
                     </p>
                   </div>
 
@@ -1146,7 +1146,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     />
                     <textarea
                       rows={2}
-                      placeholder="Pregunta o solicitud especial para el anfitrión (opcional)"
+                      placeholder="Pregunta o solicitud especial para el propietario (opcional)"
                       value={visitNotes}
                       onChange={(e) => setVisitNotes(e.target.value)}
                       className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"

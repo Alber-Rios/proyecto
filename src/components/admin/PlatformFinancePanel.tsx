@@ -131,9 +131,9 @@ export const PlatformFinancePanel: React.FC = () => {
   const exportLedger = () =>
     downloadCsv(`Ganancias_Spotly_${range.from}_a_${range.to}.csv`, [
       [
-        'Reserva', 'Fecha de pago', 'Espacio', 'Arrendatario', 'Anfitrión', 'Estado', 'Estado de pago', 'Cobrado', 'Arriendo',
-        'Garantía', 'Cargo arrendatario', 'Comisión anfitrión (%)', 'Motivo comisión', 'Comisión anfitrión', 'Descuento',
-        'Retenido por cancelación', 'Ganancia Spotly', 'Para el anfitrión', 'Reembolsado', 'Por reembolsar', 'Liquidación',
+        'Reserva', 'Fecha de pago', 'Espacio', 'Arrendatario', 'Propietario', 'Estado', 'Estado de pago', 'Cobrado', 'Arriendo',
+        'Garantía', 'Cargo arrendatario', 'Comisión propietario (%)', 'Motivo comisión', 'Comisión propietario', 'Descuento',
+        'Retenido por cancelación', 'Ganancia Spotly', 'Para el propietario', 'Reembolsado', 'Por reembolsar', 'Liquidación',
       ],
       ...ledger.map((r) => [
         r.reservation_id, new Date(r.paid_at).toLocaleString('es-CL'), r.space_title, r.tenant_name, r.owner_name,
@@ -248,7 +248,7 @@ export const PlatformFinancePanel: React.FC = () => {
               </table>
               {t.pendingRevenueClp > 0 && (
                 <p className="mt-3 text-sm text-amber-900">
-                  {formatClp(t.pendingRevenueClp)} más quedan pendientes en solicitudes pagadas que el anfitrión aún no acepta.
+                  {formatClp(t.pendingRevenueClp)} más quedan pendientes en solicitudes pagadas que el propietario aún no acepta.
                 </p>
               )}
               <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
@@ -268,7 +268,7 @@ export const PlatformFinancePanel: React.FC = () => {
                   ['Cobrado con Webpay', t.collectedClp],
                   ['Reembolsado', t.refundedClp],
                   ['Por reembolsar', t.refundPendingClp],
-                  ['Para anfitriones (ganado)', t.ownerNetClp],
+                  ['Para propietarios (ganado)', t.ownerNetClp],
                   ['Garantías retenidas', t.depositsHeldClp],
                 ].map(([label, value]) => (
                   <div key={String(label)} className="flex justify-between gap-3">
@@ -278,7 +278,7 @@ export const PlatformFinancePanel: React.FC = () => {
                 ))}
               </dl>
               <div className="rounded-xl bg-amber-50 p-3 text-sm">
-                <p className="font-semibold text-amber-950">Por transferir a anfitriones</p>
+                <p className="font-semibold text-amber-950">Por transferir a propietarios</p>
                 <p className="tabular-nums text-amber-900">
                   {formatClp(report!.payouts.pendingClp)} en {report!.payouts.pendingCount}{' '}
                   {report!.payouts.pendingCount === 1 ? 'liquidación' : 'liquidaciones'}
@@ -317,7 +317,7 @@ export const PlatformFinancePanel: React.FC = () => {
                     </span>
                     <span className="tabular-nums">
                       <span className="font-bold text-slate-950">{formatClp(s.platformRevenueClp)}</span>
-                      <span className="text-slate-600"> Spotly · {formatClp(s.ownerNetClp)} anfitrión</span>
+                      <span className="text-slate-600"> Spotly · {formatClp(s.ownerNetClp)} propietario</span>
                     </span>
                   </li>
                 ))}
@@ -361,10 +361,10 @@ export const PlatformFinancePanel: React.FC = () => {
                     <th scope="col" className="px-4 py-2 font-semibold">Estado</th>
                     <th scope="col" className="px-4 py-2 text-right font-semibold whitespace-nowrap">Cobrado</th>
                     <th scope="col" className="px-4 py-2 text-right font-semibold whitespace-nowrap">Cargo 5 %</th>
-                    <th scope="col" className="px-4 py-2 text-right font-semibold whitespace-nowrap">Comisión anfitrión</th>
+                    <th scope="col" className="px-4 py-2 text-right font-semibold whitespace-nowrap">Comisión propietario</th>
                     <th scope="col" className="px-4 py-2 text-right font-semibold whitespace-nowrap">Descuento</th>
                     <th scope="col" className="px-4 py-2 text-right font-semibold whitespace-nowrap">Spotly</th>
-                    <th scope="col" className="px-4 py-2 text-right font-semibold whitespace-nowrap">Anfitrión</th>
+                    <th scope="col" className="px-4 py-2 text-right font-semibold whitespace-nowrap">Propietario</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">

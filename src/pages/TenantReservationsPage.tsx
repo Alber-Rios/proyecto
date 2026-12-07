@@ -101,7 +101,7 @@ export const TenantReservationsPage: React.FC<TenantReservationsPageProps> = ({
         }),
     [myBookings]
   );
-  // Lista de espera: pagadas que esperan la aceptación del anfitrión, y las que
+  // Lista de espera: pagadas que esperan la aceptación del propietario, y las que
   // aún están dentro del plazo para pagar.
   const waitlistBookings = useMemo(
     () => myBookings.filter((b) => b.status === 'pending').sort((a, b) => a.startDate.localeCompare(b.startDate)),
@@ -115,9 +115,9 @@ export const TenantReservationsPage: React.FC<TenantReservationsPageProps> = ({
     const cancelled = myBookings.filter(isHistoryCancellation);
     return [
       { key: 'tenant', title: 'Canceladas por ti', items: cancelled.filter((b) => cancelledByOf(b) === 'tenant').sort(byDate) },
-      { key: 'owner', title: 'Canceladas por el anfitrión', items: cancelled.filter((b) => cancelledByOf(b) === 'owner').sort(byDate) },
+      { key: 'owner', title: 'Canceladas por el propietario', items: cancelled.filter((b) => cancelledByOf(b) === 'owner').sort(byDate) },
       { key: 'admin', title: 'Canceladas por administración', items: cancelled.filter((b) => cancelledByOf(b) === 'admin').sort(byDate) },
-      { key: 'rejected', title: 'Rechazadas por el anfitrión', items: myBookings.filter((b) => b.status === 'rejected').sort(byDate) },
+      { key: 'rejected', title: 'Rechazadas por el propietario', items: myBookings.filter((b) => b.status === 'rejected').sort(byDate) },
     ].filter((g) => g.items.length > 0);
   }, [myBookings]);
   const closedCount = closedGroups.reduce((n, g) => n + g.items.length, 0);
@@ -319,7 +319,7 @@ export const TenantReservationsPage: React.FC<TenantReservationsPageProps> = ({
               : `${booking.startDate} al ${booking.endDate} (${formatUnits(booking.totalDays, 'día')})`}
           </span>
           <span>
-            Anfitrión: <strong className="text-slate-800">{booking.ownerName}</strong>
+            Propietario: <strong className="text-slate-800">{booking.ownerName}</strong>
           </span>
           <span>
             Total:{' '}
@@ -522,7 +522,7 @@ export const TenantReservationsPage: React.FC<TenantReservationsPageProps> = ({
               <h3 className="text-base font-bold text-slate-800">Aún no tienes reservas</h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
                 {waitlistBookings.length > 0
-                  ? `Tienes ${waitlistBookings.length} ${waitlistBookings.length === 1 ? 'solicitud' : 'solicitudes'} en lista de espera: aparecerán aquí cuando el anfitrión las acepte.`
+                  ? `Tienes ${waitlistBookings.length} ${waitlistBookings.length === 1 ? 'solicitud' : 'solicitudes'} en lista de espera: aparecerán aquí cuando el propietario las acepte.`
                   : 'Explora el catálogo de oficinas, estudios y salas para reservar tu próximo espacio con contrato digital.'}
               </p>
               <button
@@ -567,7 +567,7 @@ export const TenantReservationsPage: React.FC<TenantReservationsPageProps> = ({
           <div className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
             <Clock className="w-4 h-4 shrink-0 mt-0.5" />
             <p>
-              Aquí quedan tus solicitudes mientras el anfitrión decide. Cuando las acepte pasarán solas a <strong>Mis reservas</strong>.
+              Aquí quedan tus solicitudes mientras el propietario decide. Cuando las acepte pasarán solas a <strong>Mis reservas</strong>.
               Si las rechaza, o no responde antes de la fecha de inicio, se cancelan y se te devuelve el 100 % de lo pagado.
             </p>
           </div>
@@ -652,7 +652,7 @@ export const TenantReservationsPage: React.FC<TenantReservationsPageProps> = ({
                           <strong>Ubicación:</strong> {visit.spaceAddress}
                         </div>
                         <div className="text-slate-500">
-                          <strong>Anfitrión:</strong> {visit.ownerName}
+                          <strong>Propietario:</strong> {visit.ownerName}
                         </div>
                       </div>
                     </div>
@@ -715,7 +715,7 @@ export const TenantReservationsPage: React.FC<TenantReservationsPageProps> = ({
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block font-semibold">Anfitrión</span>
+                  <span className="text-slate-500 block font-semibold">Propietario</span>
                   <span className="font-bold text-slate-900 text-sm">{selectedBookingDetail.ownerName}</span>
                   <span className="block text-slate-600">{selectedBookingDetail.spaceAddress}</span>
                 </div>
@@ -729,7 +729,7 @@ export const TenantReservationsPage: React.FC<TenantReservationsPageProps> = ({
                   <span className="text-slate-500 block font-semibold">Estado</span>
                   <span className="font-bold text-emerald-700">
                     {selectedBookingDetail.status === 'confirmed'
-                      ? 'Confirmada por el anfitrión'
+                      ? 'Confirmada por el propietario'
                       : selectedBookingDetail.status === 'pending'
                       ? 'Pendiente de confirmación'
                       : 'Cancelada / rechazada'}

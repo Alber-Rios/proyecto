@@ -62,7 +62,6 @@ export const Header: React.FC<HeaderProps> = ({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [showDemoSwitcher, setShowDemoSwitcher] = useState(false);
 
   const routerNavigate = useNavigate();
   const unreadNotifications = notifications.filter((n) => !n.read);

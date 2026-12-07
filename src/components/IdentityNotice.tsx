@@ -15,7 +15,7 @@ export const IdentityNotice: React.FC<{ user: UserProfile; onVerify: () => void 
         <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
         <p className="text-sm text-amber-900">
           <strong className="font-semibold text-amber-950">Tu identidad está en revisión.</strong> Te avisaremos apenas se apruebe
-          (normalmente en menos de 48 horas). {user.role === 'owner' ? 'Puedes preparar tus espacios mientras tanto.' : 'Mientras tanto puedes explorar y guardar favoritos.'}
+          (en menos de 48 horas). {user.role === 'owner' ? 'Puedes preparar tus espacios mientras tanto.' : 'Mientras tanto puedes explorar y guardar favoritos.'}
         </p>
       </div>
     );

@@ -5,7 +5,7 @@ import { LEGAL_ENTITY } from '../data/legalEntity.ts';
 
 export type LegalDocument = 'notice' | 'terms' | 'privacy' | 'cookies';
 
-const VERSION = 'Versión 2.0 · 7 de diciembre de 2026';
+const VERSION = 'Versión 2.1 · 7 de diciembre de 2026';
 
 const documentLinks: Array<{ id: LegalDocument; href: string; label: string }> = [
   { id: 'notice', href: '/aviso-legal', label: 'Aviso legal' },
@@ -30,7 +30,7 @@ const pages: Record<LegalDocument, { title: string; intro: string; summary: stri
     summary: [
       'Spotly es una plataforma que conecta a quienes arriendan espacios con quienes los buscan.',
       'Spotly no es dueño de los espacios: cada propietario responde por su publicación.',
-      'Puedes escribirnos desde Soporte o al correo indicado más abajo.',
+      'Puedes escribirnos desde Ayuda y soporte, tengas cuenta o no.',
     ],
   },
   terms: {
@@ -50,7 +50,7 @@ const pages: Record<LegalDocument, { title: string; intro: string; summary: stri
       'Solo pedimos los datos necesarios para operar: cuenta, verificación, reservas, pagos y temas tributarios.',
       'Nunca vemos ni guardamos el número completo de tu tarjeta: lo ingresas directo en Transbank.',
       'No vendemos tus datos ni los usamos para publicidad.',
-      'Puedes pedir acceso, corrección o eliminación de tus datos desde Soporte.',
+      'Puedes pedir acceso, corrección o eliminación de tus datos desde Ayuda y soporte.',
     ],
   },
   cookies: {
@@ -60,6 +60,7 @@ const pages: Record<LegalDocument, { title: string; intro: string; summary: stri
       'Usamos 2 cookies propias, ambas para mantener tu sesión iniciada.',
       'Guardamos algunas preferencias en tu navegador (por ejemplo, el tamaño de letra).',
       'No usamos cookies de publicidad, de analítica ni de redes sociales.',
+      'Algunos servicios externos (Google Maps, Google Fonts, Transbank) pueden recibir tu IP al cargar.',
     ],
   },
 };
@@ -82,7 +83,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Contact() {
   return (
     <>
-      {' '}desde <Link to="/support" className={linkClass}>Soporte</Link>
+      {' '}desde el formulario de <Link to="/support" className={linkClass}>Ayuda y soporte</Link>
       {!isPlaceholder(LEGAL_ENTITY.email) && <> o al correo <strong>{LEGAL_ENTITY.email}</strong></>}
     </>
   );
@@ -166,7 +167,7 @@ function NoticeContent() {
         </ul>
         {entityPending && (
           <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            Spotly está en etapa de prototipo académico (INACAP). Los datos del responsable se completarán antes de operar con pagos reales. Mientras tanto, puedes contactarnos desde <Link to="/support" className={linkClass}>Soporte</Link>.
+            Spotly está en etapa de prototipo académico (INACAP). Los datos del responsable se completarán antes de operar con pagos reales. Mientras tanto, puedes escribirnos desde el formulario de <Link to="/support" className={linkClass}>Ayuda y soporte</Link>, sin necesidad de tener cuenta.
           </p>
         )}
       </Section>
@@ -277,7 +278,7 @@ function TermsContent() {
 
       <Section title="8. Reclamos, reseñas y reportes">
         <ul className="list-disc space-y-2 pl-5">
-          <li>Si algo sale mal en una reserva, abre un <strong>reclamo</strong> desde la reserva o desde Soporte. Spotly lo revisa con ambas partes y decide sobre la garantía y el depósito.</li>
+          <li>Si algo sale mal en una reserva, quien arrendó o el propietario puede abrir un <strong>reclamo</strong> desde Ayuda y soporte. Avisamos a la otra parte, lo revisamos con ambas y decidimos sobre la garantía y el depósito.</li>
           <li>Al terminar una reserva puedes dejar una <strong>reseña</strong> con calificación. Debe ser honesta y basada en tu experiencia.</li>
           <li>Puedes <strong>reportar</strong> una publicación o un usuario que incumpla estas reglas.</li>
         </ul>
@@ -310,6 +311,7 @@ function PrivacyContent() {
           <li><strong>Uso del servicio:</strong> espacios publicados (dirección, fotos, precio, horarios), favoritos, visitas, reservas, contratos firmados, cancelaciones y sus motivos, reseñas, reclamos y mensajes a Soporte.</li>
           <li><strong>Pagos:</strong> orden de compra, monto, estado, código de autorización, cuotas y los últimos 4 dígitos de la tarjeta que informa Transbank. Si guardas una tarjeta, el identificador que entrega Transbank. Nunca el número completo ni el código de seguridad.</li>
           <li><strong>Propietarios:</strong> cuenta bancaria para los depósitos, giro, si tienes inicio de actividades y la carpeta tributaria que subas.</li>
+          <li><strong>Mensajes a Ayuda y soporte:</strong> nombre, correo, tema y mensaje que nos envías (también sin cuenta), y la IP desde donde lo enviaste, para evitar abusos.</li>
           <li><strong>Seguridad:</strong> dirección IP, navegador y fecha de acciones importantes (inicio de sesión, reservas, pagos, firmas, verificaciones), en un registro que no se puede modificar.</li>
         </ul>
       </Section>
@@ -330,7 +332,8 @@ function PrivacyContent() {
         <ul className="list-disc space-y-2 pl-5">
           <li><strong>Otros usuarios:</strong> ven tu nombre, foto y reseñas. La dirección exacta de un espacio y los datos de contacto solo se comparten entre las partes de una reserva confirmada o de una visita aceptada.</li>
           <li><strong>Administradores de Spotly:</strong> revisan verificaciones, carpetas tributarias y reclamos. En pantalla ven tus datos personales enmascarados (por ejemplo, el RUT parcialmente oculto) y solo los revelan cuando es necesario.</li>
-          <li><strong>Proveedores:</strong> Supabase (base de datos, inicio de sesión y archivos), Vercel (alojamiento del sitio) y Transbank (pagos). Estos proveedores pueden alojar datos fuera de Chile y solo los usan para prestar su servicio a Spotly.</li>
+          <li><strong>Proveedores que guardan o procesan datos para Spotly:</strong> Supabase (base de datos, inicio de sesión y archivos), Vercel (alojamiento del sitio) y Transbank (pagos). Pueden alojar datos fuera de Chile y solo los usan para prestar su servicio a Spotly.</li>
+          <li><strong>Servicios externos que carga la página:</strong> Google Fonts (tipografías), Google Maps (mapa de ubicación de cada espacio) y Unsplash (fotos de la portada). Para mostrar su contenido, tu navegador se conecta con ellos y reciben tu dirección IP y datos técnicos del navegador, según sus propias políticas de privacidad. Spotly no les envía tu nombre, correo ni otros datos de tu cuenta.</li>
           <li><strong>Autoridades:</strong> el SII u otras autoridades cuando la ley lo exija.</li>
         </ul>
       </Section>
@@ -359,6 +362,7 @@ function PrivacyContent() {
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">Perfil y verificación</td><td className="py-2">Mientras tengas cuenta. Al eliminarla se borran tus datos personales.</td></tr>
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">Reservas, pagos, contratos, boletas y facturas</td><td className="py-2">Hasta 6 años, por obligaciones tributarias y legales. Al eliminar la cuenta quedan sin tus datos de contacto.</td></tr>
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">Carpeta tributaria</td><td className="py-2">Vale 90 días. Se reemplaza al subir una nueva.</td></tr>
+              <tr className="border-b border-slate-100"><td className="py-2 pr-4">Mensajes a Ayuda y soporte</td><td className="py-2">2 años desde que se resuelven.</td></tr>
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">Registro de seguridad</td><td className="py-2">Al menos 12 meses.</td></tr>
               <tr className="border-b border-slate-100"><td className="py-2 pr-4">Notificaciones leídas</td><td className="py-2">180 días.</td></tr>
               <tr><td className="py-2 pr-4">Visitas a publicaciones (estadísticas)</td><td className="py-2">400 días.</td></tr>
@@ -426,7 +430,13 @@ function CookiesContent() {
 
       <Section title="4. Lo que no usamos">
         <p>Spotly <strong>no usa</strong> cookies de publicidad, de analítica (como Google Analytics), de redes sociales ni de seguimiento entre sitios. Por eso no te pedimos elegir: todo lo que usamos es necesario para el servicio. Si algún día agregamos cookies no esenciales, te pediremos permiso antes y actualizaremos esta política.</p>
-        <p>Al pagar, Transbank puede usar sus propias cookies en su página de pago; se rigen por las políticas de Transbank.</p>
+        <p>Hay servicios de terceros que tienen sus propias reglas:</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><strong>Transbank:</strong> al pagar pasas a su página, que puede usar sus propias cookies.</li>
+          <li><strong>Google Maps:</strong> el mapa de ubicación de cada espacio se carga desde Google, que puede guardar sus propias cookies en ese recuadro.</li>
+          <li><strong>Google Fonts y Unsplash:</strong> entregan las tipografías y algunas fotos. No guardan cookies, pero reciben tu IP al cargarlas.</li>
+        </ul>
+        <p>Estos servicios se rigen por sus propias políticas de privacidad y cookies.</p>
       </Section>
 
       <Section title="5. Cómo borrarlas">

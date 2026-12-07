@@ -770,7 +770,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateUserRole = (newRole: UserRole) => {
     if (!currentUser) return;
     if (newRole === 'owner' && !currentUser.ownerTermsAccepted) {
-      alert('Debes aceptar los Términos y Condiciones de Propietario para activar el perfil de anfitrión.');
+      alert('Debes aceptar los Términos y Condiciones de Propietario para activar el perfil de propietario.');
       return;
     }
 
@@ -797,7 +797,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { success: false, message: 'Debes iniciar sesión para realizar esta acción.' };
     }
     if (!agreedTerms) {
-      return { success: false, message: 'Es obligatorio aceptar el contrato de adhesión de Propietarios y anfitriones Spotly.' };
+      return { success: false, message: 'Es obligatorio aceptar el contrato de adhesión de Propietarios Spotly.' };
     }
 
     const auditMeta = await buildAuditMetadata('OWNER-TERMS-v2026.1');
@@ -833,7 +833,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: `notif-${Date.now()}`,
         userId: updatedUser.id,
         title: '¡Felicitaciones! Ahora eres propietario en Spotly',
-        message: 'Términos y condiciones de anfitrión aceptados legalmente. Ya puedes publicar y gestionar tus espacios en Chile.',
+        message: 'Términos y condiciones de propietario aceptados legalmente. Ya puedes publicar y gestionar tus espacios en Chile.',
         type: 'success',
         timestamp: new Date().toISOString(),
         read: false,
@@ -1031,7 +1031,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id]);
 
-  // Reembolsos que quedaron pendientes (p. ej. una solicitud que el anfitrión no
+  // Reembolsos que quedaron pendientes (p. ej. una solicitud que el propietario no
   // respondió a tiempo y la base rechazó sola): se reintentan al cargar las
   // reservas, una vez por sesión y reserva. La API valida que quien la llama sea
   // arrendatario, propietario o administración de esa reserva.
@@ -1175,7 +1175,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         id: `notif-${Date.now()}`,
         userId: currentUser ? currentUser.id : 'guest',
         title: 'Solicitud de visita agendada',
-        message: `Se ha coordinado tu visita para "${data.spaceTitle}" para el ${data.visitDate} (${data.visitTimeSlot}). El anfitrión ${data.ownerName} ha sido notificado.`,
+        message: `Se ha coordinado tu visita para "${data.spaceTitle}" para el ${data.visitDate} (${data.visitTimeSlot}). El propietario ${data.ownerName} ha sido notificado.`,
         type: 'success',
         timestamp: new Date().toISOString(),
         read: false,
@@ -1548,7 +1548,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         {
           id: `notif-disp-res-${Date.now()}`,
           userId: targetDispute.tenantId!,
-          title: 'Disputa resuelta por administración',
+          title: 'Reclamo resuelto',
           message: `Tu reclamo sobre "${targetDispute.spaceTitle}" fue resuelto (${
             resolution === 'resolved_refund'
               ? 'Reembolso del 100% autorizado: arriendo + garantía + comisión Spotly'
@@ -1600,7 +1600,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       reservationId: res ? res.id : `soporte-${Date.now().toString().slice(-5)}`,
       spaceId: res ? res.spaceId : spc?.id,
       spaceTitle: res ? res.spaceTitle : spc.title,
-      tenantId: currentUser?.id || res?.tenantId || 'guest',
+      tenantId: res?.tenantId || currentUser?.id || 'guest',
+      ownerId: res?.ownerId,
+      openedBy: currentUser?.id,
       tenantName: res ? res.tenantName : currentUser?.fullName || 'Usuario Spotly',
       tenantRut: res ? res.tenantRut : currentUser?.rut || '',
       ownerName: res ? res.ownerName : spc.ownerName,
@@ -1628,12 +1630,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         )
       );
 
-      if (isSupabaseConfigured()) {
-        updateReservationInDb(res.id, {
-          disputeStatus: 'opened',
-          disputeReason: formattedReason,
-        }).catch(console.warn);
-      }
+      // En la base, el estado de la reserva lo sincroniza el disparador de disputas.
     }
 
     if (currentUser) {
@@ -1641,8 +1638,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         {
           id: `notif-disp-${Date.now()}`,
           userId: currentUser.id,
-          title: 'Reporte de problema / disputa registrada',
-          message: `Se ha registrado tu reclamo sobre "${newDispute.spaceTitle}" (Código #${newDispute.id}). El equipo de Soporte y Administración revisará el caso.`,
+          title: 'Reclamo registrado',
+          message: `Registramos tu reclamo sobre "${newDispute.spaceTitle}". Spotly lo revisará con ambas partes y te avisará la decisión.`,
           type: 'info',
           timestamp: new Date().toISOString(),
           read: false,

@@ -6,6 +6,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { PublishSpaceForm } from '../components/PublishSpaceForm.tsx';
 import { AdminUserLookup } from '../components/admin/AdminUserLookup.tsx';
+import { AdminSupportInbox } from '../components/admin/AdminSupportInbox.tsx';
+import { listSupportTickets } from '../lib/supportApi.ts';
 import { createKycReviewUrl } from '../lib/storage.ts';
 import { SII_THIRD_PARTY_URL, adminRejectTaxCertificate, adminSetTaxStatus, getTaxCertificateUrl, getTaxRoster, getTaxStatus, taxReviewDue, taxStatusOk, type TaxStatus } from '../lib/financeApi.ts';
 import { downloadCsv } from '../utils/csv.ts';
@@ -43,6 +45,7 @@ import {
   CreditCard,
   TicketPercent,
   Gauge,
+  Inbox,
 } from 'lucide-react';
 import { DashboardShell } from '../components/dashboard/DashboardShell.tsx';
 
@@ -91,8 +94,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onOpenAu
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'users' | 'kyc' | 'spaces' | 'disputes' | 'transactions' | 'audit' | 'reports' | 'kpi' | 'discounts' | 'payments'
+    'overview' | 'users' | 'kyc' | 'spaces' | 'disputes' | 'support' | 'transactions' | 'audit' | 'reports' | 'kpi' | 'discounts' | 'payments'
   >('overview');
+  // Mensajes de soporte pendientes (para el contador del menú).
+  const [supportOpen, setSupportOpen] = useState(0);
+  useEffect(() => {
+    listSupportTickets().then((list) => setSupportOpen(list.filter((t) => t.status === 'open' || t.status === 'in_progress').length));
+  }, []);
 
   // Filtros de Usuarios y KYC
   const [userSearch, setUserSearch] = useState('');
@@ -328,7 +336,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onOpenAu
                   ? { badge: spaces.filter((x) => x.status === 'pending_approval').length }
                   : { count: metrics.totalSpaces }),
               },
-              { id: 'disputes', label: 'Disputas', icon: Scale, badge: metrics.openDisputes || undefined },
+              { id: 'disputes', label: 'Reclamos', icon: Scale, badge: metrics.openDisputes || undefined },
+              { id: 'support', label: 'Mensajes', icon: Inbox, badge: supportOpen || undefined },
             ],
           },
           {
@@ -368,6 +377,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onOpenAu
       )}
       {activeTab === 'audit' && <AuditPanel />}
       {activeTab === 'users' && <AdminUserLookup />}
+      {activeTab === 'support' && <AdminSupportInbox onCountChange={setSupportOpen} />}
       {activeTab === 'reports' && <ReportsPanel />}
       {activeTab === 'kpi' && <KpiDashboard />}
       {activeTab === 'payments' && <PaymentsPanel />}
@@ -716,7 +726,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onOpenAu
                                 <td className="py-2.5 px-4 font-semibold text-slate-700">Rol / residencia</td>
                                 <td className="py-2.5 px-4 text-slate-700">
                                   {selectedUser.role === 'owner' || selectedUser.ownerTermsAccepted
-                                    ? 'Propietario / anfitrión'
+                                    ? 'Propietario'
                                     : 'Arrendatario'}
                                 </td>
                                 <td className="py-2.5 px-4 text-slate-700">
@@ -1192,17 +1202,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onOpenAu
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="sr-only">Centro de arbitraje y garantías</h2>
+              <h2 className="sr-only">Reclamos</h2>
               <p className="text-xs text-slate-500">
-                Resuelve reclamos entre arrendatarios y propietarios sobre el pago retenido en custodia (arriendo + garantía + comisión Spotly del 5 %).
+                Resuelve los reclamos que abren arrendatarios o propietarios sobre una reserva. El dinero de la reserva queda retenido hasta que decidas.
               </p>
             </div>
 
             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
               {[
-                { id: 'all', label: 'Todas' },
-                { id: 'open', label: 'En arbitraje' },
-                { id: 'resolved', label: 'Resueltas' },
+                { id: 'all', label: 'Todos' },
+                { id: 'open', label: 'En revisión' },
+                { id: 'resolved', label: 'Resueltos' },
               ].map((f) => (
                 <button
                   key={f.id}
@@ -1247,7 +1257,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onOpenAu
                 <span>3. Si liberas al Propietario</span>
               </div>
               <p className="text-xs text-indigo-800 leading-relaxed">
-                Si hubo daños o el reclamo no procede, el propietario recibe el <strong>arriendo (menos su comisión, si le corresponde) + la garantía</strong>, y Spotly se queda con el <strong>comisión Spotly del 5 %</strong>.
+                Si hubo daños o el reclamo no procede, el propietario recibe el <strong>arriendo menos su comisión + la garantía</strong>, y Spotly se queda con la <strong>comisión del 5 %</strong> que pagó el arrendatario.
               </p>
             </div>
           </div>
@@ -1255,7 +1265,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onOpenAu
           <div className="divide-y divide-slate-100">
             {filteredDisputes.length === 0 ? (
               <div className="p-12 text-center text-xs text-slate-500">
-                No hay disputas registradas en este estado.
+                No hay reclamos en este estado.
               </div>
             ) : (
               filteredDisputes.map((d) => {
@@ -1289,10 +1299,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onOpenAu
                           }`}
                         >
                           {d.status === 'resolved_refund'
-                            ? 'Resuelta · reembolso 100% al arrendatario'
+                            ? 'Resuelto · reembolso 100 % al arrendatario'
                             : d.status === 'resolved_owner'
-                            ? 'Resuelta · liberado al propietario'
-                            : 'En arbitraje'}
+                            ? 'Resuelto · a favor del propietario'
+                            : 'En revisión'}
                         </span>
                         <h3 className="text-sm font-bold text-slate-900">
                           {d.spaceTitle}
@@ -1375,7 +1385,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onOpenAu
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block">Motivo del reclamo</span>
+                        <span className="text-slate-500 block">
+                          Motivo · abierto por{' '}
+                          <strong className="text-slate-700">
+                            {d.openedBy && d.openedBy === d.ownerId ? 'el propietario' : 'el arrendatario'}
+                          </strong>
+                        </span>
                         <p className="text-slate-700 mt-0.5 leading-snug">{d.reason}</p>
                       </div>
                     </div>
@@ -1431,7 +1446,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onOpenAu
                                 d.id,
                                 'resolved_owner',
                                 resolutionNotes[d.id] ||
-                                  'Fallo a favor del propietario. Se libera arriendo y garantía al anfitrión.'
+                                  'Fallo a favor del propietario. Se libera arriendo y garantía al propietario.'
                               )
                             }
                             className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition cursor-pointer"

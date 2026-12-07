@@ -310,7 +310,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <li className="flex gap-3"><span className="font-bold text-rose-600">02</span><span>Revisa disponibilidad, precios y condiciones del espacio.</span></li>
               <li className="flex gap-3"><span className="font-bold text-rose-600">03</span><span>Envía tu solicitud y consulta su estado en Mis reservas.</span></li>
             </ol>
-            <button type="button" onClick={scrollToListings} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-rose-700 hover:text-rose-800">
+            <button type="button" onClick={scrollToListings} className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-rose-700 hover:text-rose-800">
               Explorar espacios <ArrowRight className="h-4 w-4" />
             </button>
           </motion.article>
@@ -324,7 +324,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <li className="flex gap-3"><span className="font-bold text-slate-700">02</span><span>Agrega información, precios, fotos y disponibilidad reales.</span></li>
               <li className="flex gap-3"><span className="font-bold text-slate-700">03</span><span>Administra tu espacio y las solicitudes desde tu panel.</span></li>
             </ol>
-            <button type="button" onClick={handlePublishSpace} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-slate-800 hover:text-rose-700">
+            <button type="button" onClick={handlePublishSpace} className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-slate-800 hover:text-rose-700">
               Publicar un espacio <ArrowRight className="h-4 w-4" />
             </button>
           </motion.article>

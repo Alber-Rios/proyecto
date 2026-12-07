@@ -276,7 +276,7 @@ export async function expireMyUnansweredRequests(): Promise<number> {
 }
 
 // Finaliza las reservas propias cuyo período ya terminó: genera la liquidación
-// del anfitrión y pide la devolución de la garantía. Respaldo de pg_cron.
+// del propietario y pide la devolución de la garantía. Respaldo de pg_cron.
 let warnedMissingCompletion = false;
 export async function completeMyFinishedReservations(): Promise<number> {
   if (!isSupabaseConfigured() || !currentSessionUserId()) return 0;
@@ -599,6 +599,8 @@ export async function getDisputesFromDb(): Promise<Dispute[]> {
     spaceId: row.space_id,
     spaceTitle: row.space_title,
     tenantId: row.tenant_id,
+    ownerId: row.owner_id || undefined,
+    openedBy: row.opened_by || undefined,
     tenantName: row.tenant_name,
     tenantRut: row.tenant_rut,
     ownerName: row.owner_name,

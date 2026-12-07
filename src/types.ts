@@ -125,7 +125,7 @@ export interface Space {
   rules?: string[];
   openingHours?: string;
   securityDeposit?: number;
-  /** Amoblado o equipado: su arriendo puede estar afecto a IVA (lo declara el anfitrión). */
+  /** Amoblado o equipado: su arriendo puede estar afecto a IVA (lo declara el propietario). */
   isFurnished?: boolean;
   /** Avalúo fiscal vigente (opcional) para estimar el IVA del arriendo amoblado. */
   avaluoFiscalClp?: number;
@@ -289,6 +289,9 @@ export interface Dispute {
   spaceId?: string;
   spaceTitle: string;
   tenantId?: string;
+  ownerId?: string;
+  /** Quién abrió el reclamo (arrendatario o propietario). */
+  openedBy?: string;
   tenantName: string;
   tenantRut: string;
   ownerName: string;

@@ -11,11 +11,11 @@ export interface RevenueRow {
   endDate: string;
   status: string;
   paymentStatus: string;
-  /** Arriendo bruto del anfitrión. */
+  /** Arriendo bruto del propietario. */
   rent: number;
   /** Comisión de Spotly al propietario. */
   platformFee: number;
-  /** Lo que recibe el anfitrión. El descuento lo paga Spotly, no se le resta. */
+  /** Lo que recibe el propietario. El descuento lo paga Spotly, no se le resta. */
   net: number;
 }
 
@@ -87,7 +87,7 @@ export function buildRevenueCsv(rows: RevenueRow[]): string {
     'Estado',
     'Estado de pago',
     'Arriendo (CLP)',
-    'Comisión Spotly al anfitrión (CLP)',
+    'Comisión Spotly al propietario (CLP)',
     'Para ti (CLP)',
   ];
   const lines = rows.map((r) =>

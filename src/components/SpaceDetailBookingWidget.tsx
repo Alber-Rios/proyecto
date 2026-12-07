@@ -321,7 +321,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
     ];
   }, [space.category, space.title, activeModality, totalHours]);
 
-  // Franjas horarias ocupadas en la fecha seleccionada (sincronizado con reservas y solicitudes del anfitrión)
+  // Franjas horarias ocupadas en la fecha seleccionada (sincronizado con reservas y solicitudes del propietario)
   const occupiedHoursOnSelectedDate = useMemo(() => {
     const occupied = new Set<number>();
     for (const r of activeReservationsForSpace) {
@@ -455,7 +455,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
       const weekdayNames = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
       const weekday = weekdayNames[d.getDay()];
       
-      // Sincronización con reservas reales del anfitrión para evitar doble reserva
+      // Sincronización con reservas reales del propietario para evitar doble reserva
       const hasReservation = activeReservationsForSpace.some((r) => {
         if (r.rentalModality === 'por_hora') {
           return iso === r.startDate;
@@ -1080,7 +1080,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
                     const el = document.getElementById('calendario-disponibilidad');
                     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
-                  className="w-full text-center text-xs font-bold text-rose-600 hover:text-rose-700 pt-1 flex items-center justify-center gap-1 cursor-pointer"
+                  className="w-full min-h-[36px] text-center text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <CalendarIcon className="w-3 h-3" />
                   <span>Ver calendario completo</span>
@@ -1325,7 +1325,7 @@ export const SpaceDetailBookingWidget: React.FC<SpaceDetailBookingWidgetProps> =
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
                 <div className="font-bold text-slate-800">¿Cómo funciona?</div>
                 <p className="text-xs text-slate-500">
-                  El anfitrión {space.ownerName} recibirá tu solicitud y confirmará la disponibilidad del horario en menos de 2 horas.
+                  El propietario {space.ownerName} recibirá tu solicitud y confirmará la disponibilidad del horario en menos de 2 horas.
                 </p>
               </div>
 

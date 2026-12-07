@@ -396,7 +396,7 @@ export const SpaceReviews: React.FC<{ space: Space; onOpenAuth?: (mode: 'login' 
                   <button
                     type="button"
                     onClick={() => startEdit(review)}
-                    className="text-xs font-bold text-slate-600 hover:text-slate-900 hover:underline cursor-pointer"
+                    className="inline-flex min-h-[32px] items-center text-xs font-bold text-slate-600 hover:text-slate-900 hover:underline cursor-pointer"
                   >
                     Editar mi reseña
                   </button>

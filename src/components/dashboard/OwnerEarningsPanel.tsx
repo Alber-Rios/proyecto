@@ -74,7 +74,7 @@ const toneClass: Record<PayState['tone'], string> = {
   rose: 'bg-rose-100 text-rose-900',
 };
 
-// Ganancias del anfitrión: lo que recibe, lo transferido, lo pendiente y la
+// Ganancias del propietario: lo que recibe, lo transferido, lo pendiente y la
 // comisión de Spotly, con el detalle de cada reserva.
 export const OwnerEarningsPanel: React.FC<Props> = ({ reservations, spaces, currentUser, onGoWallet }) => {
   const [payouts, setPayouts] = useState<OwnerPayout[]>([]);

@@ -1,4 +1,4 @@
-// Una solicitud de reserva que el anfitrión no respondió vence cuando llega su
+// Una solicitud de reserva que el propietario no respondió vence cuando llega su
 // hora de inicio (misma regla que expire_unanswered_requests() en la base):
 // - por hora: al empezar la primera hora pedida (hora de Chile);
 // - por día o mensual: al empezar el día de inicio.
@@ -54,7 +54,7 @@ export function expiryLabel(r: RequestLike, now: ChileNow): string {
   return `Vence en ${days} ${days === 1 ? 'día' : 'días'}`;
 }
 
-/** Vence en menos de 3 horas: se destaca para que el anfitrión responda. */
+/** Vence en menos de 3 horas: se destaca para que el propietario responda. */
 export function isExpiringSoon(r: RequestLike, now: ChileNow): boolean {
   const mins = minutesUntilExpiry(r, now);
   return mins > 0 && mins < 180;

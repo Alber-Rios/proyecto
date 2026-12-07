@@ -165,7 +165,7 @@ export async function markPayoutPaid(payoutId: string, reference: string): Promi
   if (error) throw new Error(error.message);
 }
 
-// ---------- Liquidaciones del anfitrión ----------
+// ---------- Liquidaciones del propietario ----------
 
 export interface OwnerPayout {
   id: string;

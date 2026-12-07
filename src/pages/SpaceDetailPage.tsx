@@ -318,7 +318,7 @@ export const SpaceDetailPage: React.FC<SpaceDetailPageProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* =========================================================
             COLUMNA IZQUIERDA (62% ANCHO): GALERÍA, SPECS, DETALLES,
-            AMENIDADES, REGLAS, ANFITRIÓN, CALENDARIO Y MAPA
+            AMENIDADES, REGLAS, PROPIETARIO, CALENDARIO Y MAPA
             ========================================================= */}
         <div className="order-1 lg:order-none lg:col-start-1 lg:row-start-1 lg:col-span-8 space-y-7">
           {/* A. GALERÍA DE FOTOGRAFÍAS */}
@@ -632,7 +632,7 @@ export const SpaceDetailPage: React.FC<SpaceDetailPageProps> = ({
 
         <div className="order-3 lg:order-none lg:col-start-1 lg:row-start-2 lg:col-span-8 space-y-7">
 
-          {/* H. FICHA DEL ANFITRIÓN VERIFICADO */}
+          {/* H. FICHA DEL PROPIETARIO VERIFICADO */}
           <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-[#1e293b] text-white flex items-center justify-center font-bold text-xl shadow-md shrink-0">
@@ -644,7 +644,7 @@ export const SpaceDetailPage: React.FC<SpaceDetailPageProps> = ({
                   {space.ownerVerified && (
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Anfitrión verificado</span>
+                      <span>Propietario verificado</span>
                     </span>
                   )}
                 </div>

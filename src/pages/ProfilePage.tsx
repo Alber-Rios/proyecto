@@ -208,7 +208,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 ) : currentUser.role === 'owner' || currentUser.ownerTermsAccepted ? (
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-100 text-purple-800">
-                      Anfitrión habilitado
+                      Propietario habilitado
                     </span>
                     <button
                       onClick={() => onNavigate('owner')}
@@ -223,7 +223,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     onClick={onOpenOwnerUpgrade}
                     className="px-2.5 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-rose-50 to-amber-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition flex items-center gap-1 cursor-pointer"
                   >
-                    Habilitarme como Anfitrión
+                    Habilitarme como Propietario
                   </button>
                 )}
               </div>
@@ -301,7 +301,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       "
                     </>
                   ) : currentUser.verificationStatus === 'pending_review' ? (
-                    'Nuestro equipo está revisando tus documentos. Este proceso suele tardar menos de 48 horas hábiles.'
+                    'Estamos revisando tus documentos. Te avisamos en menos de 48 horas.'
                   ) : (
                     'Para emitir contratos legales y procesar pagos en Spotly, debes completar el escaneo inteligente de tu cédula.'
                   )}

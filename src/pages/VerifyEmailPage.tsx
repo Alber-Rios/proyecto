@@ -169,7 +169,7 @@ export const VerifyEmailPage: React.FC = () => {
             <span><strong className="text-slate-900">Certificado de antecedentes</strong> del Registro Civil (PDF o foto)</span>
           </li>
         </ul>
-        <p className="text-center text-xs text-slate-500">Toma unos 3 minutos. La revisión demora hasta 48 horas.</p>
+        <p className="text-center text-xs text-slate-500">Toma unos 3 minutos. La revisión toma menos de 48 horas.</p>
         <button type="button" onClick={() => finish('/onboarding')} className={primaryButton} autoFocus>
           Verificar mi identidad ahora
         </button>

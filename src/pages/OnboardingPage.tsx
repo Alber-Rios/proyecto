@@ -871,7 +871,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ onNavigate, onOp
                   Expediente enviado con éxito
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
-                  Tu verificación demorará aproximadamente 2 días
+                  Revisaremos tus documentos en menos de 48 horas
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                   Hemos recibido tu documentación. <strong>Esta verificación es revisada minuciosamente por el Administrador</strong> de Spotly para cotejar tus fotos de carnet, reconocimiento facial y certificado de antecedentes.

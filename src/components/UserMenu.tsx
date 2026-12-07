@@ -109,7 +109,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({ open, currentView, onClose, 
       ? { label: 'Mis espacios', detail: 'Solicitudes, calendario y ganancias', icon: Briefcase, onClick: () => go('owner'), tone: currentView === 'owner' ? ('dark' as const) : ('rose' as const) }
       : {
           label: 'Publica tu espacio',
-          detail: 'Activa tu perfil de anfitrión',
+          detail: 'Activa tu perfil de propietario',
           icon: PlusCircle,
           onClick: () => {
             onClose();

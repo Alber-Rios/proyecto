@@ -17,14 +17,14 @@ const base = {
 } as unknown as Reservation;
 
 describe('reservationLedger', () => {
-  it('reserva finalizada: Spotly 5 % + 10 %, anfitrión arriendo − comisión', () => {
+  it('reserva finalizada: Spotly 5 % + 10 %, propietario arriendo − comisión', () => {
     const l = reservationLedger(base);
     expect(l.platformRevenueClp).toBe(6000);
     expect(l.ownerNetClp).toBe(36000);
     expect(l.ownerGrossClp).toBe(40000);
   });
 
-  it('el descuento lo absorbe Spotly: el anfitrión recibe lo mismo', () => {
+  it('el descuento lo absorbe Spotly: el propietario recibe lo mismo', () => {
     const l = reservationLedger({ ...base, discountClp: 5000, totalClp: 37000 });
     expect(l.platformRevenueClp).toBe(1000);
     expect(l.ownerNetClp).toBe(36000);
@@ -46,7 +46,7 @@ describe('reservationLedger', () => {
     expect(l.ownerNetClp).toBe(760000);
   });
 
-  it('cancelada con menos de 24 h: Spotly se queda con el cargo, el anfitrión con nada', () => {
+  it('cancelada con menos de 24 h: Spotly se queda con el cargo, el propietario con nada', () => {
     const l = reservationLedger({ ...base, status: 'cancelled', paymentStatus: 'refund_pending', refundAmountClp: 40000 });
     expect(l.cancellationFeeClp).toBe(2000);
     expect(l.platformRevenueClp).toBe(2000);

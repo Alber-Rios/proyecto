@@ -28,15 +28,15 @@ export const PaymentStatusBadge: React.FC<{ reservation: Reservation }> = ({ res
 export function reservationStatusLabel(reservation: Reservation): string {
   if (reservation.status === 'pending' && reservation.paymentStatus === 'pending') return 'Esperando pago';
   if (reservation.status === 'pending' && isExpiredRequest(reservation, getChileNow())) {
-    return 'Vencida: el anfitrión no respondió a tiempo · se te devuelve el 100 %';
+    return 'Vencida: el propietario no respondió a tiempo · se te devuelve el 100 %';
   }
-  if (reservation.status === 'pending') return 'Lista de espera · esperando al anfitrión';
+  if (reservation.status === 'pending') return 'Lista de espera · esperando al propietario';
   if (reservation.status === 'confirmed') return 'Confirmada';
   if (reservation.status === 'completed') return 'Finalizada';
   if (reservation.status === 'rejected') {
     return /no respondió/i.test(reservation.cancellationReason || '')
-      ? 'Vencida: el anfitrión no respondió a tiempo'
-      : 'Rechazada por el anfitrión';
+      ? 'Vencida: el propietario no respondió a tiempo'
+      : 'Rechazada por el propietario';
   }
   return 'Cancelada';
 }
