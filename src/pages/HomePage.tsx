@@ -1,9 +1,9 @@
-import React, { Suspense, useState, useMemo } from 'react';
+import React, { Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { lazyWithRetry } from '../lib/lazyWithRetry.ts';
 import { Space, DigitalContract } from '../types.ts';
 import { useApp } from '../context/AppContext.tsx';
 import { SpaceCard } from '../components/SpaceCard.tsx';
-import { SpaceFilters } from '../components/SpaceFilters.tsx';
+import { SpaceFilters, ALL_LOCATIONS, spaceRegion } from '../components/SpaceFilters.tsx';
 const BookingModal = lazyWithRetry(() => import('../components/BookingModal.tsx').then((m) => ({ default: m.BookingModal })));
 const ContractModal = lazyWithRetry(() => import('../components/ContractModal.tsx').then((m) => ({ default: m.ContractModal })));
 
@@ -18,7 +18,11 @@ import {
   Search,
   CalendarCheck2,
   ListPlus,
+  ChevronDown,
 } from 'lucide-react';
+
+/** Espacios que se muestran de una vez; el resto aparece con "Ver más". */
+const PAGE_SIZE = 9;
 
 interface HomePageProps {
   onOpenOwnerUpgrade: () => void;
@@ -39,7 +43,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedEnvironment, setSelectedEnvironment] = useState<'all' | 'abierto' | 'cerrado'>('all');
   const [selectedRateModality, setSelectedRateModality] = useState<'all' | 'hour' | 'day' | 'month'>('all');
-  const [selectedCommune, setSelectedCommune] = useState('Todas las comunas');
+  const [selectedRegion, setSelectedRegion] = useState(ALL_LOCATIONS);
+  const [selectedCommune, setSelectedCommune] = useState(ALL_LOCATIONS);
   const [minSurfaceM2, setMinSurfaceM2] = useState(10);
 
   const [selectedSpace, setSelectedSpace] = useState<Space | null>(null);
@@ -47,53 +52,92 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [createdContract, setCreatedContract] = useState<DigitalContract | null>(null);
   const [isContractOpen, setIsContractOpen] = useState(false);
 
-  // Filtro de espacios
-  const filteredSpaces = useMemo(() => {
-    return spaces.filter((space) => {
-      // Solo mostrar espacios activos en el catálogo público
-      if (space.status !== 'active') return false;
+  const activeSpaces = useMemo(() => spaces.filter((space) => space.status === 'active'), [spaces]);
 
-      // Filtro por término de búsqueda
-      if (searchTerm) {
-        const term = searchTerm.toLowerCase();
-        const matchesTitle = space.title.toLowerCase().includes(term);
-        const matchesAddress = space.address.toLowerCase().includes(term);
-        const matchesCommune = space.commune.toLowerCase().includes(term);
-        const matchesAmenities = space.amenities.some((a) => a.toLowerCase().includes(term));
-        if (!matchesTitle && !matchesAddress && !matchesCommune && !matchesAmenities) {
-          return false;
-        }
-      }
+  // ¿Cumple el espacio los filtros? `ignoreCategory` permite contar cuántos hay por categoría.
+  const matchesFilters = (space: Space, ignoreCategory = false) => {
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      const matchesTitle = space.title.toLowerCase().includes(term);
+      const matchesAddress = space.address.toLowerCase().includes(term);
+      const matchesCommune = space.commune.toLowerCase().includes(term);
+      const matchesAmenities = space.amenities.some((a) => a.toLowerCase().includes(term));
+      if (!matchesTitle && !matchesAddress && !matchesCommune && !matchesAmenities) return false;
+    }
+    if (!ignoreCategory && selectedCategory !== 'all' && space.category !== selectedCategory) return false;
+    if (selectedEnvironment !== 'all' && space.spaceEnvironment !== selectedEnvironment) return false;
+    if (selectedRegion !== ALL_LOCATIONS && spaceRegion(space) !== selectedRegion) return false;
+    if (selectedCommune !== ALL_LOCATIONS && space.commune !== selectedCommune) return false;
+    const spaceRateUnit = space.priceUnit || (space.rentalModality === 'por_hora' ? 'hour' : space.rentalModality === 'mensual' ? 'month' : 'day');
+    if (selectedRateModality !== 'all' && spaceRateUnit !== selectedRateModality) return false;
+    if (space.surfaceM2 < minSurfaceM2) return false;
+    return true;
+  };
 
-      // Filtro por categoría
-      if (selectedCategory !== 'all' && space.category !== selectedCategory) {
-        return false;
-      }
+  const filterDeps = [activeSpaces, searchTerm, selectedCategory, selectedEnvironment, selectedRateModality, selectedRegion, selectedCommune, minSurfaceM2];
 
-      // Filtro por entorno: abierto vs cerrado
-      if (selectedEnvironment !== 'all' && space.spaceEnvironment !== selectedEnvironment) {
-        return false;
-      }
+  const filteredSpaces = useMemo(
+    () => activeSpaces.filter((space) => matchesFilters(space)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    filterDeps
+  );
 
-      // Filtro por comuna
-      if (selectedCommune !== 'Todas las comunas' && space.commune !== selectedCommune) {
-        return false;
-      }
-
-      // Filtro por modalidad de arriendo (Por Hora, Por Día, Por Mes)
-      const spaceRateUnit = space.priceUnit || (space.rentalModality === 'por_hora' ? 'hour' : space.rentalModality === 'mensual' ? 'month' : 'day');
-      if (selectedRateModality !== 'all' && spaceRateUnit !== selectedRateModality) {
-        return false;
-      }
-
-      // Filtro por m2
-      if (space.surfaceM2 < minSurfaceM2) {
-        return false;
-      }
-
-      return true;
+  // Cuántos espacios hay de cada categoría con el resto de los filtros aplicados.
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    activeSpaces.forEach((space) => {
+      if (matchesFilters(space, true)) counts[space.category] = (counts[space.category] ?? 0) + 1;
     });
-  }, [spaces, searchTerm, selectedCategory, selectedEnvironment, selectedRateModality, selectedCommune, minSurfaceM2]);
+    return counts;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, filterDeps);
+
+  // Si la categoría elegida se queda sin espacios por otro filtro, se vuelve a "Todos".
+  useEffect(() => {
+    if (selectedCategory !== 'all' && !categoryCounts[selectedCategory]) setSelectedCategory('all');
+  }, [categoryCounts, selectedCategory]);
+
+  // "Ver más": se muestran PAGE_SIZE espacios y se agregan más al pedirlo.
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, filterDeps);
+  const visibleSpaces = filteredSpaces.slice(0, visibleCount);
+  const remaining = filteredSpaces.length - visibleSpaces.length;
+
+  // Aviso flotante "Ver más" mientras el usuario baja por la lista y aún quedan espacios.
+  const gridEndRef = useRef<HTMLDivElement>(null);
+  const listingsRef = useRef<HTMLDivElement>(null);
+  const [showFloatingMore, setShowFloatingMore] = useState(false);
+  useEffect(() => {
+    const end = gridEndRef.current;
+    const list = listingsRef.current;
+    if (!end || !list || remaining <= 0) {
+      setShowFloatingMore(false);
+      return;
+    }
+    let listVisible = false;
+    let endVisible = false;
+    const update = () => setShowFloatingMore(listVisible && !endVisible);
+    const listObserver = new IntersectionObserver(([entry]) => {
+      listVisible = entry.isIntersecting;
+      update();
+    });
+    const endObserver = new IntersectionObserver(([entry]) => {
+      endVisible = entry.isIntersecting;
+      update();
+    });
+    listObserver.observe(list);
+    endObserver.observe(end);
+    return () => {
+      listObserver.disconnect();
+      endObserver.disconnect();
+    };
+  }, [remaining]);
+
+  const showMore = () => setVisibleCount((n) => n + PAGE_SIZE);
+  const scrollToMore = () => gridEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   const handleSelectSpace = (space: Space) => {
     setSelectedSpace(space);
@@ -114,11 +158,10 @@ export const HomePage: React.FC<HomePageProps> = ({
     setSelectedCategory('all');
     setSelectedEnvironment('all');
     setSelectedRateModality('all');
-    setSelectedCommune('Todas las comunas');
+    setSelectedRegion(ALL_LOCATIONS);
+    setSelectedCommune(ALL_LOCATIONS);
     setMinSurfaceM2(10);
   };
-
-  const activeSpaces = spaces.filter((space) => space.status === 'active');
 
   const handlePublishSpace = () => {
     if (!currentUser) {
@@ -223,8 +266,12 @@ export const HomePage: React.FC<HomePageProps> = ({
           onEnvironmentChange={setSelectedEnvironment}
           selectedRateModality={selectedRateModality}
           onRateModalityChange={setSelectedRateModality}
+          selectedRegion={selectedRegion}
+          onRegionChange={setSelectedRegion}
           selectedCommune={selectedCommune}
           onCommuneChange={setSelectedCommune}
+          availableSpaces={activeSpaces}
+          categoryCounts={categoryCounts}
           minSurfaceM2={minSurfaceM2}
           onMinSurfaceChange={setMinSurfaceM2}
           onReset={handleResetFilters}
@@ -235,6 +282,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <div className="flex items-center justify-between px-1">
         <p className="text-xs font-semibold text-slate-500">
           <span className="text-slate-900 font-bold">{filteredSpaces.length}</span> {filteredSpaces.length === 1 ? 'resultado' : 'resultados'}
+          {remaining > 0 && <span className="text-slate-400"> · mostrando {visibleSpaces.length}</span>}
         </p>
       </div>
 
@@ -267,7 +315,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
           <h3 className="text-base font-bold text-slate-800">No encontramos espacios con esos filtros</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Prueba con otra comuna, otra modalidad o una superficie menor, o limpia la búsqueda.
+            Prueba con otra región o comuna, otra modalidad o una superficie menor, o limpia la búsqueda.
           </p>
           <button
             onClick={handleResetFilters}
@@ -277,22 +325,67 @@ export const HomePage: React.FC<HomePageProps> = ({
           </button>
         </div>
       ) : (
-        <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <AnimatePresence mode="popLayout">
-            {filteredSpaces.map((space) => (
-              <motion.div
-                key={space.id}
-                layout
-                variants={staggerChild}
-                exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
-                transition={{ layout: { duration: 0.6, ease: EASE_LUXE } }}
-              >
-                <SpaceCard space={space} onSelect={handleSelectSpace} />
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </Stagger>
+        <div ref={listingsRef} className="space-y-8">
+          <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <AnimatePresence mode="popLayout">
+              {visibleSpaces.map((space) => (
+                <motion.div
+                  key={space.id}
+                  layout
+                  variants={staggerChild}
+                  exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
+                  transition={{ layout: { duration: 0.6, ease: EASE_LUXE } }}
+                >
+                  <SpaceCard space={space} onSelect={handleSelectSpace} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </Stagger>
+
+          <div ref={gridEndRef} className="flex flex-col items-center gap-2">
+            {remaining > 0 ? (
+              <>
+                <p className="text-xs text-slate-500">
+                  Viendo {visibleSpaces.length} de {filteredSpaces.length} espacios
+                </p>
+                <div className="h-1 w-40 rounded-full bg-slate-200 overflow-hidden">
+                  <div
+                    className="h-full bg-rose-500 transition-[width] duration-500"
+                    style={{ width: `${(visibleSpaces.length / filteredSpaces.length) * 100}%` }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={showMore}
+                  className="mt-2 inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-900 shadow-xs transition hover:border-slate-900 hover:shadow-md active:scale-[0.98] cursor-pointer"
+                >
+                  Ver {Math.min(PAGE_SIZE, remaining)} más{remaining > PAGE_SIZE ? ` (quedan ${remaining})` : ''}
+                  <ChevronDown className="h-4 w-4" />
+                </button>
+              </>
+            ) : filteredSpaces.length > PAGE_SIZE ? (
+              <p className="text-xs text-slate-500">Ya viste los {filteredSpaces.length} espacios.</p>
+            ) : null}
+          </div>
+        </div>
       )}
+
+      <AnimatePresence>
+        {showFloatingMore && (
+          <motion.button
+            type="button"
+            onClick={scrollToMore}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            transition={{ duration: 0.25, ease: EASE_LUXE }}
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_-10px_rgba(15,23,42,0.6)] hover:bg-slate-800 cursor-pointer"
+          >
+            Ver más · {remaining} {remaining === 1 ? 'espacio' : 'espacios'}
+            <ChevronDown className="h-4 w-4" />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       <section id="como-funciona" className="scroll-mt-24 space-y-5 pt-4">
         <Reveal className="max-w-2xl space-y-2">
