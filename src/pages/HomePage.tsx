@@ -10,6 +10,7 @@ const ContractModal = lazyWithRetry(() => import('../components/ContractModal.ts
 import { motion, AnimatePresence } from 'motion/react';
 import { HeroBackdrop } from '../components/HeroBackdrop.tsx';
 import { AnimatedNumber } from '../components/motion/AnimatedNumber.tsx';
+import { useReducedMotion } from '../lib/motionPreference.ts';
 import { Reveal, Stagger, staggerChild, SplitWords, Spotlight, Magnetic, EASE_LUXE } from '../components/motion/Motion.tsx';
 import {
   Building,
@@ -38,6 +39,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSelectSpace,
 }) => {
   const { spaces, currentUser } = useApp();
+  const reduceMotion = useReducedMotion();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -326,21 +328,29 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       ) : (
         <div ref={listingsRef} className="space-y-8">
-          <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <AnimatePresence mode="popLayout">
-              {visibleSpaces.map((space) => (
+          {/* Al filtrar, las tarjetas deben aparecer al tiro: entrada corta (máx. ~0,3 s),
+              sin esperar a que la grilla "entre en pantalla" ni a que salgan las anteriores. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {visibleSpaces.map((space, i) => (
                 <motion.div
                   key={space.id}
-                  layout
-                  variants={staggerChild}
-                  exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
-                  transition={{ layout: { duration: 0.6, ease: EASE_LUXE } }}
+                  layout={reduceMotion ? false : 'position'}
+                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, transition: { duration: 0.12 } }}
+                  transition={{
+                    duration: 0.22,
+                    ease: EASE_LUXE,
+                    delay: Math.min(i % PAGE_SIZE, 5) * 0.03,
+                    layout: { duration: 0.25, ease: EASE_LUXE },
+                  }}
                 >
                   <SpaceCard space={space} onSelect={handleSelectSpace} />
                 </motion.div>
               ))}
             </AnimatePresence>
-          </Stagger>
+          </div>
 
           <div ref={gridEndRef} className="flex flex-col items-center gap-2">
             {remaining > 0 ? (
