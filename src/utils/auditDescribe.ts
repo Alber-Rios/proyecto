@@ -139,7 +139,11 @@ export function describeAudit(action: string, d: Details = {}): string {
     case 'TAX_IVA_WITHHELD':
       return `Anticipo de IVA retenido en la liquidación: ${clp(d.withheldClp)} (${Math.round(Number(d.rate) * 100)} %, Ley 21.713)`;
     case 'PAYOUT_BATCH_PAID':
-      return `Depósito del martes: ${clp(d.amountClp)} por ${d.count ?? '—'} arriendo${Number(d.count) === 1 ? '' : 's'}${d.transferReference ? ` · ref. ${d.transferReference}` : ''}`;
+      return `Depósito del martes${d.provider && d.provider !== 'manual' ? ` (automático, ${d.provider})` : ''}: ${clp(d.amountClp)} por ${d.count ?? '—'} arriendo${Number(d.count) === 1 ? '' : 's'}${d.transferReference ? ` · ref. ${d.transferReference}` : ''}`;
+    case 'PAYOUT_AUTO_RUN':
+      return `Depósito automático: ${d.sent ?? 0} depositado${Number(d.sent) === 1 ? '' : 's'} (${clp(d.sentClp)})${Number(d.failed) ? `, ${d.failed} con error` : ''}`;
+    case 'PAYOUT_AUTO_FAILED':
+      return `Falló un depósito automático (${clp(d.amountClp)}): ${d.error || 'sin detalle'} · intento ${d.attempts ?? '—'}`;
     case 'BANK_ACCOUNT_SAVED':
       return `${d.new ? 'Registró' : 'Cambió'} su cuenta bancaria (${d.bank || 'banco'}${d.accountLast4 ? ` ···${d.accountLast4}` : ''})`;
     case 'BANK_ACCOUNT_DELETED':

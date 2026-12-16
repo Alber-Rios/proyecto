@@ -367,6 +367,9 @@ export interface WeekOwner {
   totalClp: number;
   count: number;
   overdue: boolean;
+  /** Intentos del depósito automático y último error (si falló). */
+  attempts?: number;
+  error?: string | null;
   bank: BankAccount | null;
   items: { id: string; reservationId: string; spaceTitle: string | null; grossClp: number; ownerCommissionClp: number; amountClp: number; scheduledFor: string }[];
 }
@@ -402,6 +405,37 @@ export async function payOwnerWeek(ownerId: string, week: string, reference: str
   const { data, error } = await supabase.rpc('admin_pay_owner_week', { p_owner: ownerId, p_week: week, p_reference: reference });
   if (error) throw new Error(error.message);
   return { count: Number((data as any)?.count || 0), amountClp: num((data as any)?.amountClp) };
+}
+
+// ---------- Depósito automático (admin) ----------
+
+export interface PayoutAutoStatus {
+  provider: 'simulado' | 'fintoc' | 'manual';
+  lastRunAt: string | null;
+  lastRun: { sent: number; sentClp: number; failed: number; stopped: number; actor: string } | null;
+  failing: { ownerId: string; ownerName: string; amountClp: number; attempts: number; error: string; lastAttemptAt: string }[];
+}
+
+export async function getPayoutAutoStatus(): Promise<PayoutAutoStatus | null> {
+  const { data, error } = await supabase.rpc('admin_payout_auto_status');
+  if (error) return null;
+  const d = (data || {}) as any;
+  return {
+    provider: d.provider || 'simulado',
+    lastRunAt: d.lastRunAt || null,
+    lastRun: d.lastRun
+      ? { sent: Number(d.lastRun.sent || 0), sentClp: num(d.lastRun.sentClp), failed: Number(d.lastRun.failed || 0), stopped: Number(d.lastRun.stopped || 0), actor: String(d.lastRun.actor || '') }
+      : null,
+    failing: (d.failing || []).map((f: any) => ({ ...f, amountClp: num(f.amountClp), attempts: Number(f.attempts || 0) })),
+  };
+}
+
+/** «Depositar ahora»: ejecuta el depósito automático y reintenta también los detenidos. */
+export async function runDuePayoutsNow(): Promise<{ sent: number; sentClp: number; failed: number; skipped?: boolean; message?: string }> {
+  const { data, error } = await supabase.rpc('admin_run_due_payouts');
+  if (error) throw new Error(error.message);
+  const d = (data || {}) as any;
+  return { sent: Number(d.sent || 0), sentClp: num(d.sentClp), failed: Number(d.failed || 0), skipped: Boolean(d.skipped), message: d.message };
 }
 
 /** Próximo martes de depósito (hoy si es martes) en formato AAAA-MM-DD, hora de Chile. */

@@ -4116,6 +4116,8 @@ BEGIN
           'totalClp', sum(po.amount_clp),
           'count', count(*),
           'overdue', bool_or(po.scheduled_for < v_week),
+          'attempts', max(po.payout_attempts),
+          'error', max(po.payout_error),
           'bank', (SELECT jsonb_build_object('holderName', b.holder_name, 'holderRut', b.holder_rut, 'bank', b.bank,
                                              'accountType', b.account_type, 'accountNumber', b.account_number, 'email', b.email)
                    FROM public.bank_accounts b WHERE b.user_id = po.owner_id),
@@ -4155,8 +4157,11 @@ BEGIN
 END;
 $$;
 
--- Marca como depositado todo lo del martes de un propietario (una sola transferencia).
-CREATE OR REPLACE FUNCTION public.admin_pay_owner_week(p_owner UUID, p_week DATE, p_reference TEXT)
+-- Registra como depositado todo lo pendiente de un propietario hasta un martes (una
+-- sola transferencia). La usan el admin (a mano) y el depósito automático.
+CREATE OR REPLACE FUNCTION public.payout_complete_owner_week(
+  p_owner UUID, p_week DATE, p_reference TEXT, p_actor TEXT, p_provider TEXT DEFAULT 'manual'
+)
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -4167,11 +4172,9 @@ DECLARE
   v_count INTEGER;
   v_total NUMERIC;
   v_snapshot JSONB;
+  v_ref TEXT := left(trim(COALESCE(p_reference, '')), 200);
 BEGIN
-  IF NOT public.is_admin() THEN
-    RAISE EXCEPTION 'Solo administradores';
-  END IF;
-  IF COALESCE(length(trim(p_reference)), 0) < 3 THEN
+  IF length(v_ref) < 3 THEN
     RAISE EXCEPTION 'Indica el número o referencia de la transferencia';
   END IF;
   SELECT * INTO b FROM public.bank_accounts WHERE user_id = p_owner;
@@ -4179,12 +4182,14 @@ BEGIN
     RAISE EXCEPTION 'El propietario no tiene una cuenta bancaria registrada';
   END IF;
   v_snapshot := jsonb_build_object('holderName', b.holder_name, 'holderRut', b.holder_rut, 'bank', b.bank,
-                                   'accountType', b.account_type, 'accountNumber', b.account_number);
+                                   'accountType', b.account_type, 'accountNumber', b.account_number,
+                                   'provider', p_provider);
   -- Una sola notificación al propietario (las liquidaciones del lote no avisan una a una).
   PERFORM set_config('spotly.payout_batch', 'on', true);
   UPDATE public.owner_payouts
-  SET status = 'paid', transfer_reference = left(trim(p_reference), 200), paid_at = now(),
-      paid_batch = p_week, bank_snapshot = v_snapshot, updated_at = now()
+  SET status = 'paid', transfer_reference = v_ref, paid_at = now(),
+      paid_batch = p_week, bank_snapshot = v_snapshot, payout_error = NULL,
+      last_attempt_at = now(), payout_attempts = payout_attempts + 1, updated_at = now()
   WHERE owner_id = p_owner AND status = 'pending' AND scheduled_for <= p_week;
   GET DIAGNOSTICS v_count = ROW_COUNT;
   PERFORM set_config('spotly.payout_batch', 'off', true);
@@ -4192,18 +4197,270 @@ BEGIN
     RAISE EXCEPTION 'No hay depósitos pendientes de este propietario para ese martes';
   END IF;
   SELECT sum(amount_clp) INTO v_total FROM public.owner_payouts
-  WHERE owner_id = p_owner AND paid_batch = p_week AND transfer_reference = left(trim(p_reference), 200);
+  WHERE owner_id = p_owner AND paid_batch = p_week AND transfer_reference = v_ref;
 
-  PERFORM public.write_audit('PAYOUT_BATCH_PAID', 'security', auth.uid()::text,
+  PERFORM public.write_audit('PAYOUT_BATCH_PAID', 'security', p_actor,
     jsonb_build_object('ownerId', p_owner, 'week', p_week, 'count', v_count, 'amountClp', v_total,
-                       'transferReference', left(trim(p_reference), 200), 'bank', b.bank,
+                       'transferReference', v_ref, 'bank', b.bank, 'provider', p_provider,
                        'accountLast4', right(b.account_number, 4)));
   PERFORM public.notify_user(p_owner, 'Depósito del martes enviado',
-    format('Te depositamos $%s CLP por %s arriendo%s terminado%s. Comprobante: %s.',
+    format('Te depositamos $%s CLP por %s arriendo%s terminado%s en tu cuenta %s terminada en %s. Comprobante: %s.',
       to_char(v_total, 'FM999G999G999'), v_count, CASE WHEN v_count = 1 THEN '' ELSE 's' END,
-      CASE WHEN v_count = 1 THEN '' ELSE 's' END, left(trim(p_reference), 200)),
+      CASE WHEN v_count = 1 THEN '' ELSE 's' END, b.bank, right(b.account_number, 4), v_ref),
     'success', '/owner');
-  RETURN jsonb_build_object('count', v_count, 'amountClp', v_total);
+  RETURN jsonb_build_object('count', v_count, 'amountClp', v_total, 'reference', v_ref);
+END;
+$$;
+
+-- El admin registra a mano una transferencia hecha por fuera.
+CREATE OR REPLACE FUNCTION public.admin_pay_owner_week(p_owner UUID, p_week DATE, p_reference TEXT)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Solo administradores';
+  END IF;
+  RETURN public.payout_complete_owner_week(p_owner, p_week, p_reference, auth.uid()::text, 'manual');
+END;
+$$;
+
+-- ---------- Depósito automático ----------
+-- Todos los días a las 10:00 (pg_cron) se depositan las liquidaciones pendientes cuyo
+-- martes ya llegó; los martes es cuando entra el lote de la semana y el resto de los
+-- días solo se reintentan las que fallaron. Proveedor:
+--   'simulado' → la transferencia se simula aquí mismo (proyecto de título).
+--   'fintoc'   → la hace /api/payouts con la API de Fintoc; este job no hace nada.
+-- Si falla 3 veces seguidas (p. ej., cuenta bancaria inválida), deja de reintentar
+-- y avisa al admin; el admin puede reintentar o registrar el depósito a mano.
+ALTER TABLE public.owner_payouts
+  ADD COLUMN IF NOT EXISTS payout_attempts INTEGER NOT NULL DEFAULT 0 CHECK (payout_attempts >= 0),
+  ADD COLUMN IF NOT EXISTS payout_error TEXT CHECK (payout_error IS NULL OR length(payout_error) <= 300),
+  ADD COLUMN IF NOT EXISTS last_attempt_at TIMESTAMPTZ;
+ALTER TABLE public.platform_settings
+  ADD COLUMN IF NOT EXISTS payout_provider TEXT NOT NULL DEFAULT 'simulado'
+    CHECK (payout_provider IN ('simulado', 'fintoc', 'manual')),
+  ADD COLUMN IF NOT EXISTS payout_last_run_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS payout_last_run JSONB;
+
+-- Revisa que la cuenta del propietario sirva para transferir. NULL = está bien.
+CREATE OR REPLACE FUNCTION public.payout_bank_problem(p_owner UUID)
+RETURNS TEXT
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  b public.bank_accounts;
+BEGIN
+  SELECT * INTO b FROM public.bank_accounts WHERE user_id = p_owner;
+  IF NOT FOUND THEN
+    RETURN 'No tiene una cuenta bancaria registrada';
+  END IF;
+  IF length(regexp_replace(COALESCE(b.account_number, ''), '\D', '', 'g')) < 4 THEN
+    RETURN 'El número de cuenta no es válido';
+  END IF;
+  IF length(COALESCE(public.normalize_rut(b.holder_rut), '')) < 8 THEN
+    RETURN 'El RUT del titular de la cuenta no es válido';
+  END IF;
+  IF COALESCE(trim(b.bank), '') = '' THEN
+    RETURN 'Falta el banco de la cuenta';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+-- Registra un intento fallido para todo lo pendiente del propietario hasta ese martes.
+CREATE OR REPLACE FUNCTION public.payout_record_failure(p_owner UUID, p_week DATE, p_error TEXT)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_attempts INTEGER;
+  v_total NUMERIC;
+  v_admin UUID;
+  v_name TEXT;
+BEGIN
+  UPDATE public.owner_payouts
+  SET payout_attempts = payout_attempts + 1, payout_error = left(p_error, 300),
+      last_attempt_at = now(), updated_at = now()
+  WHERE owner_id = p_owner AND status = 'pending' AND scheduled_for <= p_week;
+  SELECT max(payout_attempts), sum(amount_clp) INTO v_attempts, v_total
+  FROM public.owner_payouts WHERE owner_id = p_owner AND status = 'pending' AND scheduled_for <= p_week;
+  SELECT full_name INTO v_name FROM public.profiles WHERE id = p_owner;
+
+  PERFORM public.write_audit('PAYOUT_AUTO_FAILED', 'warning', 'system',
+    jsonb_build_object('ownerId', p_owner, 'week', p_week, 'error', p_error, 'attempts', v_attempts, 'amountClp', v_total));
+  -- Al propietario: un aviso en el primer intento, para que corrija su cuenta.
+  IF v_attempts = 1 THEN
+    PERFORM public.notify_user(p_owner, 'No pudimos depositarte',
+      format('Tu depósito de $%s CLP no se pudo enviar: %s. Revisa tu cuenta bancaria en Mi perfil; lo reintentamos solos cada día.',
+             to_char(v_total, 'FM999G999G999'), p_error),
+      'warning', '/profile');
+  END IF;
+  -- Al admin: cuando se agotan los reintentos automáticos.
+  IF v_attempts = 3 THEN
+    FOR v_admin IN SELECT id FROM public.profiles WHERE role = 'admin' LOOP
+      PERFORM public.notify_user(v_admin, 'Depósito automático detenido',
+        format('El depósito de %s ($%s CLP) falló 3 veces: %s. Revísalo en Ganancias → Depósitos del martes.',
+               COALESCE(v_name, 'un propietario'), to_char(v_total, 'FM999G999G999'), p_error),
+        'warning', '/admin');
+    END LOOP;
+  END IF;
+  RETURN v_attempts;
+END;
+$$;
+
+-- Ejecuta los depósitos pendientes (modo simulado). p_force reintenta también los
+-- que ya agotaron los 3 intentos automáticos (lo usa el botón del admin).
+CREATE OR REPLACE FUNCTION public.run_due_payouts(p_actor TEXT DEFAULT 'system', p_force BOOLEAN DEFAULT false)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_provider TEXT;
+  v_today DATE := public.chile_today();
+  r RECORD;
+  v_problem TEXT;
+  v_ref TEXT;
+  v_res JSONB;
+  v_sent INTEGER := 0;
+  v_sent_clp NUMERIC := 0;
+  v_failed INTEGER := 0;
+  v_skipped INTEGER := 0;
+  v_summary JSONB;
+BEGIN
+  SELECT payout_provider INTO v_provider FROM public.platform_settings WHERE id;
+  IF COALESCE(v_provider, 'simulado') <> 'simulado' THEN
+    RETURN jsonb_build_object('provider', v_provider, 'skipped', true,
+      'message', 'El depósito automático lo hace otro proveedor o está en modo manual');
+  END IF;
+
+  FOR r IN
+    SELECT owner_id, max(scheduled_for) AS week, max(payout_attempts) AS attempts
+    FROM public.owner_payouts
+    WHERE status = 'pending' AND scheduled_for <= v_today
+    GROUP BY owner_id
+  LOOP
+    IF r.attempts >= 3 AND NOT p_force THEN
+      v_skipped := v_skipped + 1;
+      CONTINUE;
+    END IF;
+    v_problem := public.payout_bank_problem(r.owner_id);
+    IF v_problem IS NOT NULL THEN
+      PERFORM public.payout_record_failure(r.owner_id, r.week, v_problem);
+      v_failed := v_failed + 1;
+      CONTINUE;
+    END IF;
+    -- Referencia de la transferencia simulada (estable por propietario y martes).
+    v_ref := 'SIM-' || to_char(r.week, 'YYYYMMDD') || '-' || upper(substr(md5(r.owner_id::text || r.week::text), 1, 6));
+    v_res := public.payout_complete_owner_week(r.owner_id, r.week, v_ref, p_actor, 'simulado');
+    v_sent := v_sent + 1;
+    v_sent_clp := v_sent_clp + (v_res->>'amountClp')::numeric;
+  END LOOP;
+
+  v_summary := jsonb_build_object('provider', 'simulado', 'runAt', now(), 'actor', p_actor,
+    'sent', v_sent, 'sentClp', v_sent_clp, 'failed', v_failed, 'stopped', v_skipped);
+  UPDATE public.platform_settings SET payout_last_run_at = now(), payout_last_run = v_summary WHERE id;
+  IF v_sent + v_failed > 0 THEN
+    PERFORM public.write_audit('PAYOUT_AUTO_RUN', 'info', p_actor, v_summary);
+  END IF;
+  RETURN v_summary;
+END;
+$$;
+
+-- Botón «Depositar ahora» del admin.
+CREATE OR REPLACE FUNCTION public.admin_run_due_payouts()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Solo administradores';
+  END IF;
+  RETURN public.run_due_payouts(auth.uid()::text, true);
+END;
+$$;
+
+-- Estado del depósito automático para el panel del admin.
+CREATE OR REPLACE FUNCTION public.admin_payout_auto_status()
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Solo administradores';
+  END IF;
+  RETURN (
+    SELECT jsonb_build_object(
+      'provider', ps.payout_provider,
+      'lastRunAt', ps.payout_last_run_at,
+      'lastRun', ps.payout_last_run,
+      'failing', COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('ownerId', f.owner_id, 'ownerName', p.full_name, 'amountClp', f.total,
+                                            'attempts', f.attempts, 'error', f.err, 'lastAttemptAt', f.last_at)
+                         ORDER BY f.last_at DESC)
+        FROM (
+          SELECT owner_id, sum(amount_clp) AS total, max(payout_attempts) AS attempts,
+                 max(payout_error) AS err, max(last_attempt_at) AS last_at
+          FROM public.owner_payouts
+          WHERE status = 'pending' AND payout_error IS NOT NULL
+          GROUP BY owner_id
+        ) f JOIN public.profiles p ON p.id = f.owner_id
+      ), '[]'::jsonb)
+    )
+    FROM public.platform_settings ps WHERE ps.id
+  );
+END;
+$$;
+
+-- Para /api/payouts (proveedor real, solo service_role): lote pendiente y resultado.
+CREATE OR REPLACE FUNCTION public.payouts_due_batch()
+RETURNS JSONB
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'ownerId', q.owner_id, 'week', q.week, 'amountClp', q.total, 'attempts', q.attempts,
+    'bank', (SELECT jsonb_build_object('holderName', b.holder_name, 'holderRut', b.holder_rut, 'bank', b.bank,
+                                       'accountType', b.account_type, 'accountNumber', b.account_number, 'email', b.email)
+             FROM public.bank_accounts b WHERE b.user_id = q.owner_id),
+    'problem', public.payout_bank_problem(q.owner_id))), '[]'::jsonb)
+  FROM (
+    SELECT owner_id, max(scheduled_for) AS week, sum(amount_clp) AS total, max(payout_attempts) AS attempts
+    FROM public.owner_payouts
+    WHERE status = 'pending' AND scheduled_for <= public.chile_today()
+    GROUP BY owner_id
+  ) q;
+$$;
+
+CREATE OR REPLACE FUNCTION public.payout_record_result(
+  p_owner UUID, p_week DATE, p_ok BOOLEAN, p_reference TEXT, p_error TEXT, p_provider TEXT DEFAULT 'fintoc'
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF p_ok THEN
+    RETURN public.payout_complete_owner_week(p_owner, p_week, p_reference, 'system', p_provider);
+  END IF;
+  RETURN jsonb_build_object('attempts', public.payout_record_failure(p_owner, p_week, COALESCE(p_error, 'Error del proveedor')));
 END;
 $$;
 
@@ -5268,6 +5525,8 @@ GRANT EXECUTE ON FUNCTION public.admin_tax_roster(DATE, DATE) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_set_tax_status(UUID, BOOLEAN, BOOLEAN) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_review_space(TEXT, BOOLEAN, TEXT, BOOLEAN) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_moderate_space(TEXT, TEXT, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_run_due_payouts() TO authenticated;                   -- valida is_admin()
+GRANT EXECUTE ON FUNCTION public.admin_payout_auto_status() TO authenticated;                -- valida is_admin()
 GRANT EXECUTE ON FUNCTION public.submit_support_ticket(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;  -- formulario de contacto
 GRANT EXECUTE ON FUNCTION public.tax_certificate_valid_until(UUID) TO authenticated;
 
@@ -5385,6 +5644,9 @@ DO $$
 BEGIN
   CREATE EXTENSION IF NOT EXISTS pg_cron;
   PERFORM cron.schedule('spotly-maintenance', '*/5 * * * *', 'SELECT public.run_maintenance()');
+  -- Depósito automático: todos los días a las 13:00 UTC (10:00 en Chile con horario de verano,
+  -- 09:00 en invierno). Los martes deposita el lote de la semana; los otros días reintenta.
+  PERFORM cron.schedule('spotly-payouts', '0 13 * * *', 'SELECT public.run_due_payouts()');
 EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'pg_cron no disponible (%): ejecuta SELECT public.run_maintenance() desde un job externo', SQLERRM;
 END $$;
