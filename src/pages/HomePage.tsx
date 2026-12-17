@@ -1,6 +1,7 @@
 import React, { Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { lazyWithRetry } from '../lib/lazyWithRetry.ts';
-import { Space, DigitalContract } from '../types.ts';
+import { Space, DigitalContract, RentalModality } from '../types.ts';
+import { getSpaceAvailableModalities } from '../utils/formatters.ts';
 import { useApp } from '../context/AppContext.tsx';
 import { SpaceCard } from '../components/SpaceCard.tsx';
 import { SpaceFilters, ALL_LOCATIONS, spaceRegion } from '../components/SpaceFilters.tsx';
@@ -24,6 +25,12 @@ import {
 
 /** Espacios que se muestran de una vez; el resto aparece con "Ver más". */
 const PAGE_SIZE = 9;
+
+const RATE_TO_MODALITY: Record<'hour' | 'day' | 'month', RentalModality> = {
+  hour: 'por_hora',
+  day: 'por_dia',
+  month: 'mensual',
+};
 
 interface HomePageProps {
   onOpenOwnerUpgrade: () => void;
@@ -70,8 +77,8 @@ export const HomePage: React.FC<HomePageProps> = ({
     if (selectedEnvironment !== 'all' && space.spaceEnvironment !== selectedEnvironment) return false;
     if (selectedRegion !== ALL_LOCATIONS && spaceRegion(space) !== selectedRegion) return false;
     if (selectedCommune !== ALL_LOCATIONS && space.commune !== selectedCommune) return false;
-    const spaceRateUnit = space.priceUnit || (space.rentalModality === 'por_hora' ? 'hour' : space.rentalModality === 'mensual' ? 'month' : 'day');
-    if (selectedRateModality !== 'all' && spaceRateUnit !== selectedRateModality) return false;
+    // Un espacio puede arrendarse en varias modalidades: basta con que tenga habilitada la elegida.
+    if (selectedRateModality !== 'all' && !getSpaceAvailableModalities(space).includes(RATE_TO_MODALITY[selectedRateModality])) return false;
     if (space.surfaceM2 < minSurfaceM2) return false;
     return true;
   };
